@@ -672,7 +672,8 @@ $('xls').onclick=async()=>{const b=$('xls');b.disabled=true;b.textContent='Prepa
     await dl.save({filename:'Basketball Tournament Schedule.xlsx',data:new Uint8Array(out)});say('Excel file downloaded.')}
   catch(e){const c=e&&e.code;if(c!=='declined')say(c==='host_unavailable'?'This app can’t save files – open the page in a browser or on a computer to download.':'The Excel file could not be made. Please try again.',true)}
   finally{b.disabled=false;b.textContent='Download Excel'}};
-(async()=>{try{dl=window.claude&&await window.claude.use('downloads')}catch(e){dl=null}if(dl)$('xls').hidden=false})();
+const webDl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const l=document.createElement('a');l.href=u;l.download=filename;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
+(async()=>{try{dl=window.claude?await window.claude.use('downloads'):webDl}catch(e){dl=null}if(dl)$('xls').hidden=false})();
 $('papply').onclick=()=>{if(!prop)return;hist.push(JSON.stringify(st));if(hist.length>30)hist.shift();const od={};st.games.forEach(g=>od[key(g.a,g.b)]=g.d);st=prop;prop=null;
   st.games.forEach(g=>{if(od[key(g.a,g.b)]!==g.d)moved.add(key(g.a,g.b))});changed('Applied: '+propText,propErr)};
 $('pdisc').onclick=()=>{prop=null;say('No changes made – the schedule is the same as before.');render()};
@@ -690,9 +691,13 @@ $('req').onclick=()=>{
 document.body.classList.toggle('edit',LS.get('bbl-edit')==='1');
 if(isEdit()){$('edit').textContent='Done editing';$('edit').setAttribute('aria-pressed','true')}
 render();
+if(!window.claude){/* Standalone copy (e.g. GitHub Pages): view only, edits are made in the Claude version */
+  if(isEdit())setEdit(false);$('edit').hidden=true;$('status').textContent='Official schedule – view only';
+}else{
 $('status').textContent='Connecting…';
 (async()=>{try{art=window.claude&&await window.claude.use('artifact')}catch(e){art=null}
   $('status').textContent=art?'Changes save for everyone with the link':'Preview only – changes are not saved here'})();
+}
 }
 </script>
 </body>
