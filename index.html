@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Basketball Tournament Schedule</title>
-<meta name="claude:search" content="A live round-robin basketball tournament schedule with a Next up panel, one card per Friday with game times, team pages, a standings table with recent form and a playoffs bracket. Fans see a clean read-only view; organizers switch to edit mode to enter scores and move games, and the remaining games rearrange automatically. Works like a fixtures list or league scheduler.">
+<meta name="claude:search" content="A live round-robin basketball tournament schedule with tabs for upcoming games, the full game schedule, match results and standings, a Next up panel, one card per Friday with game times, team pages, a standings table with recent form and a playoffs bracket. Fans see a clean read-only view; organizers switch to edit mode to enter scores and move games, and the remaining games rearrange automatically. Works like a fixtures list or league scheduler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style id="css">
@@ -25,7 +25,7 @@ body.edit .fan{display:none!important}
 .top{background:var(--navy);color:#fff;padding:22px max(4vw,16px) 18px}
 .top h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05}
 .top p{margin:4px 0 0;color:#c9d3e3}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(4vw,16px);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(4vw,16px);background:var(--card);border-bottom:1px solid var(--line)}
 .bar select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
 .acts{display:contents}
 #tools{display:none}
@@ -77,7 +77,16 @@ body.proposing .wrap{padding-bottom:45vh}
 .rest b{margin-right:6px}
 h2{font-size:30px;margin:32px 0 10px;line-height:1.1}
 .sub{color:var(--mut);margin:-6px 0 12px;font-size:14px}
-.pastbtn{margin:0 0 14px;width:100%;border-style:dashed;color:var(--mut)}
+.tabs{display:flex;gap:4px;background:var(--navy);padding:0 max(4vw,16px);overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:6;border-top:1px solid rgba(255,255,255,.12)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;color:#c9d3e3;text-decoration:none;font:600 15px Inter,sans-serif;padding:13px 14px 11px;border-bottom:3px solid transparent;min-height:48px;display:flex;align-items:center;gap:6px}
+.tabs a:hover{color:#fff}
+.tabs a[aria-current=page]{color:#fff;border-bottom-color:var(--or)}
+.tabs a:focus-visible{outline:3px solid var(--or);outline-offset:-3px}
+.cnt:not(:empty){background:rgba(255,255,255,.16);border-radius:99px;padding:1px 8px;font-size:12px}
+.view{display:none}.view.on{display:block}
+.view>h2:first-child{margin-top:4px}
+html{scroll-padding-top:60px}
 /* Next up */
 .next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:22px}
 .nxm{background:var(--navy);color:#fff;border-radius:14px;overflow:hidden}
@@ -101,6 +110,8 @@ h2{font-size:30px;margin:32px 0 10px;line-height:1.1}
 .nxl .ng .t.w{color:var(--ok)}
 .nxl .ng .vs{color:var(--ink)}
 .nxl .ng.hl{background:var(--orl)}
+.more{display:block;padding:12px 16px;border-top:1px solid var(--line);color:var(--or);font-weight:600;text-decoration:none}
+.more:hover{text-decoration:underline}
 /* Team page */
 .team{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:22px}
 .tmh{background:var(--navy);color:#fff;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -167,7 +178,6 @@ tr.me td{background:var(--orl)}
 .pri{background:var(--or);border-color:var(--or);color:#fff;font-weight:600}
 .dlg .err{color:var(--red);font-size:14px;min-height:1.2em;margin-top:8px}
 @media(max-width:700px){
-  .bar{position:static}
   body.edit #tools{display:inline-block}
   .acts{display:none;flex-basis:100%;flex-wrap:wrap;gap:8px}
   .bar.open .acts{display:flex}
@@ -188,20 +198,34 @@ tr.me td{background:var(--orl)}
 </head>
 <body>
 <header class="top"><h1>Basketball Tournament 2026–27</h1><p>Round robin · every Friday · each team plays every other team once, then the top 4 go to the playoffs</p></header>
+<nav class="tabs" id="tabs" aria-label="Sections"><a href="#upcoming" id="t-upcoming">Upcoming games</a><a href="#schedule" id="t-schedule">Game schedule</a><a href="#results" id="t-results">Match results <span class="cnt" id="nres" data-dyn=""></span></a><a href="#standings" id="t-standings">Standings &amp; playoffs</a></nav>
 <div class="bar" id="bar"><label for="hl">Team</label><select id="hl"><option value="">All teams</option></select><button id="xls" hidden="">Download Excel</button><button id="tools" class="org" aria-expanded="false" aria-controls="acts">Tools</button><div class="acts org" id="acts"><button id="undo" disabled="">Undo</button><button id="req" class="pri">Request a game</button><button id="away">Who can’t play</button><button id="addday">Add a Friday</button><button id="set">Times, venue and playoffs</button><label class="tog"><input type="checkbox" id="ask">Ask me before rearranging</label></div><span class="status org" id="status">Loading…</span><button id="edit" aria-pressed="false">Edit schedule</button></div>
 <main class="wrap">
 <div id="audit" class="audit org" data-dyn=""></div>
 <div id="msg" data-dyn=""></div>
 <div id="team" data-dyn=""></div>
+<section class="view" id="v-upcoming" aria-labelledby="t-upcoming">
 <div id="next" class="next" data-dyn=""></div>
-<h2>Schedule</h2>
-<div id="pastw" data-dyn=""></div>
+<h2 id="uph">Later Fridays</h2>
+<div class="grid" id="updays" data-dyn=""></div>
+</section>
+<section class="view" id="v-schedule" aria-labelledby="t-schedule">
+<h2>Game schedule</h2>
+<p class="sub">Every Friday of the season. Played Fridays are grey, the next one has an orange frame.</p>
 <div class="grid" id="days" data-dyn=""></div>
 <div id="uns" data-dyn=""></div>
+</section>
+<section class="view" id="v-results" aria-labelledby="t-results">
+<h2>Match results</h2>
+<p class="sub" id="rsub" data-dyn=""></p>
+<div class="grid" id="res" data-dyn=""></div>
+</section>
+<section class="view" id="v-standings" aria-labelledby="t-standings">
 <h2 id="standings">Standings</h2>
 <p class="sub">2 points for a win, 1 for a loss. Teams level on points are split by their head-to-head results, then point difference.</p>
 <div class="scroll"><table id="stand" data-dyn=""></table></div>
 <div id="po" data-dyn=""></div>
+</section>
 <p class="note fan">Scores and changes are entered by the tournament organizers.</p>
 <p class="note org">Edit mode: only you see the edit buttons; fans see the clean view. Changes save for everyone with the link.<br>Who can’t play: on any coming Friday, tap Set teams in the purple “Can’t play” row (or use Who can’t play at the top) and tick the teams that can’t play that day. Their game that day moves to another Friday and they won’t be scheduled that day.<br>No repeat matchups: the page never lets two teams meet a second time anywhere in the tournament. Any change that would create a repeat is blocked.<br>Requests: when a team asks to play a game sooner (or on a certain Friday), use Request a game. With “Ask me before rearranging” on, every change is shown first as a proposal with the list of games that would move, and nothing changes until you press Apply changes.<br>Times, venue and playoffs: set the start time of each game slot, the venue, and the playoff dates. Playoff scores can be entered once every regular-season game has a score.<br>How it works: games that are played (have a score), on a past Friday, or that you set yourself are kept fixed. Fridays that have already passed are locked: their games can’t be changed or moved (you can still enter their scores). Every other remaining game is rearranged automatically whenever you change, move or postpone a game, or change how many games a Friday has. No team ever plays twice on the same day.</p>
 </main>
@@ -243,7 +267,6 @@ const fill=s=>{s.times=Array.isArray(s.times)?s.times:[];s.venue=typeof s.venue=
 fill(st);
 const hist=[];let prop=null,propText='',propErr=false;let art=null,canSave=false,timer=null,moved=new Set(),editing=-1;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let showPast=LS.get('bbl-past')==='1';
 const N=()=>st.teams.length;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -369,7 +392,7 @@ function drawNext(){
       (gs.length?gs.map((g,k)=>row(g,k)).join(''):'<p class="nr">No games this Friday.</p>')+
       `<p class="nr">${aw.length?'Can’t play: '+esc(aw.map(t=>st.teams[t]).join(', '))+'. ':''}${rest.length?'Resting: '+esc(rest.join(', '))+'.':aw.length?'':'Every team plays.'}</p></section>`;
   }else h+=`<section class="nxm"><div class="nxh"><span>Season</span><b>Regular season finished</b><small>${st.po.on?'See the playoffs below.':'Final standings below.'}</small></div></section>`;
-  if(last>=0)h+=`<section class="nxl" aria-label="Latest results"><h3>Latest results · ${esc(fmt(st.days[last].date))}</h3>${dayGames(st,last).map((g,k)=>scored(g)?row(g,k,true):'').join('')}</section>`;
+  if(last>=0)h+=`<section class="nxl" aria-label="Latest results"><h3>Latest results · ${esc(fmt(st.days[last].date))}</h3>${dayGames(st,last).map((g,k)=>scored(g)?row(g,k,true):'').join('')}<a class="more" href="#results">All match results</a></section>`;
   $('next').innerHTML=h;
 }
 
@@ -428,22 +451,31 @@ function render(){
   if(!prop)$('undo').disabled=!hist.length;
   $('ask').checked=st.confirm!==false;showAudit();
 }
-function draw(was){
-  const hl=$('hl').value,E=isEdit(),T=table(st),nx=st.days.findIndex((d,i)=>!past(i));
-  const np=st.days.filter((d,i)=>past(i)).length;
-  $('pastw').innerHTML=np?`<button class="pastbtn" id="pastbtn" aria-expanded="${showPast}">${showPast?'Hide':'Show'} ${np} past Friday${np>1?'s':''}</button>`:'';
-  $('days').innerHTML=st.days.map((d,i)=>{
-    if(past(i)&&!showPast)return'';
+function dayCard(i,hl,was,E,nx,res){
+    const d=st.days[i];
     const gs=st.games.map((g,gi)=>[g,gi]).filter(([g])=>g.d===i);
     const play=new Set();gs.forEach(([g])=>{play.add(g.a);play.add(g.b)});
     const rest=st.teams.filter((t,k)=>!play.has(k));
     const opts=[0,1,2,3,4].map(c=>`<option value="${c}"${c===d.cap?' selected':''}>${c} games</option>`).join('');
     const aw=(st.away||{})[d.date]||[];
+    if(res)return `<section class="day past"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${st.venue?' · '+esc(st.venue):''}</small></div>`+gs.map(([g,gi],k)=>scored(g)?gameRow(g,gi,k,hl,was):'').join('')+'</section>';
     return `<section class="day${past(i)?' past':''}${i===nx?' nx':''}"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${i===nx?' · next up':''}${st.venue?' · '+esc(st.venue):''}</small>${E?`<select aria-label="Games on ${esc(fmt(d.date))}" data-c="${i}"${past(i)?' disabled':''}>${opts}</select>`:''}</div>`+
       (gs.length?gs.map(([g,gi],k)=>gameRow(g,gi,k,hl,was)).join(''):'<div class="rest" style="color:var(--mut);background:none">No games this Friday</div>')+
       (E&&!past(i)||aw.length?`<div class="away"><b>Can’t play:</b><span>${aw.length?esc(aw.map(t=>st.teams[t]).join(' • ')):'none'}</span>${E&&!past(i)?`<button data-aw="${i}">Set teams</button>`:''}</div>`:'')+
       `<div class="rest"><b>No game:</b>${rest.length?esc(rest.join(' • ')):'None – all teams play'}</div></section>`;
-  }).join('');
+}
+function draw(was){
+  const hl=$('hl').value,E=isEdit(),T=table(st),nx=st.days.findIndex((d,i)=>!past(i));
+  const idx=st.days.map((d,i)=>i);
+  const later=idx.filter(i=>!past(i)&&(E||i!==nx));
+  $('uph').textContent=E?'Coming Fridays':'Later Fridays';
+  $('uph').hidden=!later.length;
+  $('updays').innerHTML=later.map(i=>dayCard(i,hl,was,E,nx)).join('');
+  $('days').innerHTML=idx.map(i=>dayCard(i,hl,was,E,nx)).join('');
+  const rd=idx.filter(i=>st.games.some(g=>g.d===i&&scored(g))).reverse(),nres=st.games.filter(scored).length;
+  $('rsub').textContent=nres?`${nres} of ${st.games.length} games played. Newest first.`:'';
+  $('res').innerHTML=rd.length?rd.map(i=>dayCard(i,hl,was,E,nx,true)).join(''):'<p class="note">No results yet. Scores appear here after each Friday.</p>';
+  $('nres').textContent=nres?String(nres):'';
   const un=st.games.map((g,gi)=>[g,gi]).filter(([g])=>g.d<0);
   $('uns').innerHTML=un.length?`<h2>Not yet scheduled (${un.length})</h2><p class="note">There aren't enough game slots left.${E?' Add a Friday or raise the number of games on a Friday and these will be placed automatically.':' The organizers will add dates for these games.'}</p><div class="day">${un.map(([g,gi])=>gameRow(g,gi,-1,hl,was)).join('')}</div>`:'';
   standings(T);drawNext();drawTeam(T);drawPO(T);moved=new Set();
@@ -488,13 +520,17 @@ function save(){
   },900);
 }
 const HEAD=(()=>{const h=document.head.cloneNode(true);h.querySelectorAll('style:not(#css),script').forEach(x=>x.remove());return h.outerHTML})();
-const BODY=(()=>{const b=document.body.cloneNode(true);b.querySelectorAll('script').forEach(s=>s.remove());b.querySelectorAll('[data-dyn]').forEach(x=>x.innerHTML='');b.querySelectorAll('.ov.on,.pbar.on').forEach(x=>x.classList.remove('on'));b.querySelector('#bar').classList.remove('open');b.querySelector('#status').textContent='Loading…';b.querySelector('#hl').innerHTML='<option value="">All teams</option>';b.querySelector('#undo').setAttribute('disabled','');b.querySelector('#edit').textContent='Edit schedule';b.querySelector('#edit').setAttribute('aria-pressed','false');return b.innerHTML.trim()})();
+const BODY=(()=>{const b=document.body.cloneNode(true);b.querySelectorAll('script').forEach(s=>s.remove());b.querySelectorAll('[data-dyn]').forEach(x=>x.innerHTML='');b.querySelectorAll('.ov.on,.pbar.on').forEach(x=>x.classList.remove('on'));b.querySelector('#bar').classList.remove('open');b.querySelectorAll('.view.on').forEach(x=>x.classList.remove('on'));b.querySelectorAll('[aria-current]').forEach(x=>x.removeAttribute('aria-current'));b.querySelectorAll('[hidden]').forEach(x=>{if(x.id==='uph')x.removeAttribute('hidden')});b.querySelector('#status').textContent='Loading…';b.querySelector('#hl').innerHTML='<option value="">All teams</option>';b.querySelector('#undo').setAttribute('disabled','');b.querySelector('#edit').textContent='Edit schedule';b.querySelector('#edit').setAttribute('aria-pressed','false');return b.innerHTML.trim()})();
 
 $('hl').innerHTML+=st.teams.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('');
 $('hl').onchange=()=>{render();if($('hl').value!=='')$('team').scrollIntoView({block:'start'})};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b||prop)return;$('hl').value=b.dataset.tm;render();
   window.scrollTo({top:b.dataset.tm===''?0:$('team').getBoundingClientRect().top+scrollY-70,behavior:'smooth'})});
-document.addEventListener('click',e=>{if(e.target.id!=='pastbtn')return;showPast=!showPast;LS.set('bbl-past',showPast?'1':'0');render()});
+const VIEWS=['upcoming','schedule','results','standings'];
+function showView(top){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'upcoming';
+  VIEWS.forEach(x=>{$('v-'+x).classList.toggle('on',x===v);const a=$('t-'+x);if(x===v){a.setAttribute('aria-current','page');const tb=$('tabs');tb.scrollLeft=Math.max(0,a.offsetLeft-(tb.clientWidth-a.offsetWidth)/2)}else a.removeAttribute('aria-current')});
+  if(top&&$('tabs').getBoundingClientRect().top<=0)window.scrollTo({top:$('tabs').offsetTop});}
+addEventListener('hashchange',()=>showView(true));
 
 function setEdit(on){
   if(!on&&prop){prop=null;say('')}
@@ -690,7 +726,7 @@ $('req').onclick=()=>{
 
 document.body.classList.toggle('edit',LS.get('bbl-edit')==='1');
 if(isEdit()){$('edit').textContent='Done editing';$('edit').setAttribute('aria-pressed','true')}
-render();
+showView(false);render();
 if(!window.claude){/* Standalone copy (e.g. GitHub Pages): view only, edits are made in the Claude version */
   if(isEdit())setEdit(false);$('edit').hidden=true;$('status').textContent='Official schedule – view only';
 }else{
