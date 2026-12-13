@@ -197,7 +197,7 @@ tr.me td{background:var(--orl)}
 </style>
 </head>
 <body>
-<header class="top"><h1>Basketball Tournament 2026–27</h1><p>Round robin · every Friday · each team plays every other team once, then the top 4 go to the playoffs</p></header>
+<header class="top"><h1>BBL SEASON 11</h1><p>Round robin · every Friday · each team plays every other team once, then the top 4 go to the playoffs</p></header>
 <nav class="tabs" id="tabs" aria-label="Sections"><a href="#upcoming" id="t-upcoming">Upcoming games</a><a href="#schedule" id="t-schedule">Game schedule</a><a href="#results" id="t-results">Match results <span class="cnt" id="nres" data-dyn=""></span></a><a href="#standings" id="t-standings">Standings &amp; playoffs</a></nav>
 <div class="bar" id="bar"><label for="hl">Team</label><select id="hl"><option value="">All teams</option></select><button id="xls" hidden="">Download Excel</button><button id="tools" class="org" aria-expanded="false" aria-controls="acts">Tools</button><div class="acts org" id="acts"><button id="undo" disabled="">Undo</button><button id="req" class="pri">Request a game</button><button id="away">Who can’t play</button><button id="addday">Add a Friday</button><button id="set">Times, venue and playoffs</button><label class="tog"><input type="checkbox" id="ask">Ask me before rearranging</label></div><span class="status org" id="status">Loading…</span><button id="edit" aria-pressed="false">Edit schedule</button></div>
 <main class="wrap">
@@ -682,7 +682,7 @@ function buildWb(X){
   const mk=(rows,merges)=>{const ws=X.utils.aoa_to_sheet(rows.map(r=>r.map(c=>c&&c.v!==undefined?c.v:c)));
     rows.forEach((r,ri)=>r.forEach((c,ci)=>{if(c&&c.s){const a=X.utils.encode_cell({r:ri,c:ci});ws[a]=ws[a]||{t:'s',v:''};ws[a].s=c.s}}));
     ws['!merges']=merges;ws['!cols']=cols;return ws};
-  const rows=[[cell('Basketball Tournament 2026–27 – Schedule',S.title)],[cell('Round robin · every team plays every other team once · exported '+fmt(today,true),{font:{name:'Arial',sz:9,italic:true,color:{rgb:'595959'}}})],[]],merges=[];
+  const rows=[[cell('BBL Season 11 – Schedule',S.title)],[cell('Round robin · every team plays every other team once · exported '+fmt(today,true),{font:{name:'Arial',sz:9,italic:true,color:{rgb:'595959'}}})],[]],merges=[];
   v.days.forEach((d,i)=>{block(rows,merges,i);rows.push([])});
   const un=v.games.filter(g=>g.d<0);
   if(un.length){rows.push([cell('Not yet scheduled',S.dayPast)]);un.forEach(g=>rows.push([cell('',S.c),cell(T[g.a],S.tb),cell('',S.c),cell('vs',S.c),cell('',S.c),cell(T[g.b],S.tb),cell('',S.c)]))}
