@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basketball Tournament Schedule</title>
+<meta name="claude:search" content="A live round-robin basketball tournament schedule with a Next up panel, one card per Friday with game times, team pages, a standings table with recent form and a playoffs bracket. Fans see a clean read-only view; organizers switch to edit mode to enter scores and move games, and the remaining games rearrange automatically. Works like a fixtures list or league scheduler.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE: a gym-wall fixtures board, clear and sporty
+   COLOUR and TYPE: court navy, basketball orange, white; Barlow Condensed + Inter */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0d1420);--card:light-dark(#fff,#151f2e);--ink:light-dark(#111a2b,#e8ecf3);--mut:light-dark(#5b6575,#93a0b4);--line:light-dark(#dde2ea,#26334a);--navy:#13294b;--or:#e8702a;--orl:light-dark(#fff1e6,#3a2617);--rest:light-dark(#fff5f5,#2a1618);--red:light-dark(#b42318,#ff8a80);--ok:light-dark(#1d7a46,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.dh{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:.01em}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button[hidden]{display:none}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body:not(.edit) .org{display:none!important}
+body.edit .fan{display:none!important}
+.top{background:var(--navy);color:#fff;padding:22px max(4vw,16px) 18px}
+.top h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05}
+.top p{margin:4px 0 0;color:#c9d3e3}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(4vw,16px);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.acts{display:contents}
+#tools{display:none}
+#edit{margin-left:auto}
+body.edit #edit{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.status{font-size:13px;color:var(--mut)}
+.wrap{padding:18px max(4vw,16px) 40px;max-width:1280px;margin:0 auto}
+.msg{border-left:4px solid var(--or);background:var(--orl);padding:10px 14px;border-radius:6px;margin-bottom:14px}
+.msg.err{border-color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.day.nx{border:2px solid var(--or)}
+.dh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;background:var(--or);color:#fff;padding:8px 12px;font-size:22px;font-weight:700}
+.day.past .dh{background:#6b7280}
+.dh small{font:500 13px Inter,sans-serif;opacity:.95}
+.dh select{margin-left:auto;font:500 14px Inter,sans-serif;border:0;border-radius:6px;padding:4px 6px;min-height:34px;background:rgba(255,255,255,.92);color:#111}
+.g{display:grid;grid-template-columns:4.6em minmax(0,1fr) 3.2em 1.4em 3.2em minmax(0,1fr) auto;gap:6px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);min-height:52px}
+.g .sl{font-size:12px;color:var(--mut);line-height:1.25}
+.g .sl b{display:block;color:var(--ink);font-size:13px}
+.g .t{font-weight:600;text-align:center;overflow-wrap:anywhere;line-height:1.25}
+.g .t.w{color:var(--ok)}
+.g .vs{text-align:center;color:var(--mut);font-size:12px}
+.g .sc{text-align:center;font:700 22px/1 "Barlow Condensed",sans-serif}
+.g input{width:100%;min-height:40px;text-align:center;font-size:16px;border:1px solid var(--line);border-radius:6px;background:light-dark(#fffbe6,#2a2614)}
+.g button{min-height:36px;padding:0 10px;font-size:13px}
+.tag{display:block;font-size:11px;color:var(--mut)}
+.g.hl,.ng.hl{background:var(--orl)}
+.g.moved{animation:flash 1.6s ease-out}
+.g.chg{background:var(--orl);box-shadow:inset 4px 0 0 var(--or)}
+.was{display:block;font-size:11px;color:var(--or);font-weight:600}
+.pbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:3px solid var(--or);box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:12px max(4vw,16px);display:none}
+.pbar.on{display:block}
+.pbar h3{margin:0 0 4px;font-size:22px}
+.pbar ul{margin:6px 0 10px;padding-left:18px;max-height:28vh;overflow:auto;font-size:14px}
+.pbar .row{margin-top:6px}
+body.proposing .wrap{padding-bottom:45vh}
+.away{background:light-dark(#f3f0ff,#221d3a);color:light-dark(#4b3aa8,#c2b8ff);padding:6px 12px;border-top:1px solid var(--line);font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.away button{margin-left:auto;min-height:32px;font-size:13px;padding:0 10px}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.chk label{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:15px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:#5b46c9}
+.chk label.dis{opacity:.5}
+.audit{font-size:14px;margin-bottom:12px;padding:8px 12px;border-radius:8px;background:light-dark(#e8f6ee,#12271c);color:var(--ok)}
+.audit.bad{background:var(--rest);color:var(--red)}
+.tog{display:flex;align-items:center;gap:6px;font-size:14px}
+.tog input{width:20px;height:20px;accent-color:var(--or)}
+@keyframes flash{from{background:light-dark(#ffe0c7,#5a3418)}}
+.rest{background:var(--rest);color:var(--red);padding:8px 12px;border-top:1px solid var(--line);font-size:14px}
+.rest b{margin-right:6px}
+h2{font-size:30px;margin:32px 0 10px;line-height:1.1}
+.sub{color:var(--mut);margin:-6px 0 12px;font-size:14px}
+.pastbtn{margin:0 0 14px;width:100%;border-style:dashed;color:var(--mut)}
+/* Next up */
+.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:22px}
+.nxm{background:var(--navy);color:#fff;border-radius:14px;overflow:hidden}
+.nxh{padding:14px 16px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.nxh span{background:var(--or);color:#fff;font:600 13px Inter,sans-serif;padding:3px 10px;border-radius:99px}
+.nxh b{font:700 clamp(26px,4vw,36px)/1.05 "Barlow Condensed",sans-serif;flex-basis:100%}
+.nxh small{color:#c9d3e3;font-size:14px}
+.ng{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:11px 16px;border-top:1px solid rgba(255,255,255,.12)}
+.ng .nt{font-size:13px;color:#c9d3e3;line-height:1.2}
+.ng .nt b{display:block;color:#fff;font-size:15px}
+.ng .t{font:700 20px/1.1 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.ng .t.b{text-align:right}
+.ng .vs{font:700 18px "Barlow Condensed",sans-serif;color:#e8a77f;text-align:center;white-space:nowrap}
+.nxm .ng.hl{background:rgba(232,112,42,.25)}
+.nxm .nr{margin:0;padding:10px 16px 14px;color:#c9d3e3;font-size:14px;border-top:1px solid rgba(255,255,255,.12)}
+.nxl{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.nxl h3{margin:0;padding:14px 16px 8px;font-size:24px}
+.nxl .ng{border-top:1px solid var(--line)}
+.nxl .ng .nt,.nxl .ng .nt b{color:var(--mut)}
+.nxl .ng .t{font-size:18px}
+.nxl .ng .t.w{color:var(--ok)}
+.nxl .ng .vs{color:var(--ink)}
+.nxl .ng.hl{background:var(--orl)}
+/* Team page */
+.team{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:22px}
+.tmh{background:var(--navy);color:#fff;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.tmh h2{margin:0;font-size:clamp(28px,4vw,38px);color:#fff;flex:1 1 auto}
+.tmh button{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));border-bottom:1px solid var(--line)}
+.stats div{padding:10px 14px;box-shadow:0 0 0 .5px var(--line)}
+.stats b{display:block;font:700 28px/1.05 "Barlow Condensed",sans-serif}
+.stats span{font-size:13px;color:var(--mut)}
+.tg{display:grid;grid-template-columns:minmax(7em,auto) minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.tg:first-of-type{border-top:0}
+.tg .dt{font-size:13px;color:var(--mut);line-height:1.25}
+.tg .dt b{display:block;color:var(--ink);font-size:14px}
+.tg .op{font-weight:600;overflow-wrap:anywhere}
+.tg .op small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.chip{font:700 16px "Barlow Condensed",sans-serif;padding:3px 10px;border-radius:6px;white-space:nowrap;text-align:center}
+.chip.W{background:light-dark(#e3f4ea,#12301f);color:var(--ok)}
+.chip.L{background:var(--rest);color:var(--red)}
+.chip.U{color:var(--mut);font:500 13px Inter,sans-serif;padding:3px 0}
+.tmr{padding:10px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+.fm{display:inline-flex;gap:4px;vertical-align:middle}
+.fm i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:600 11px Inter,sans-serif;font-style:normal;color:#fff;background:#6b7280}
+.fm i.W{background:#1d7a46}.fm i.L{background:#b42318}
+/* Standings */
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:var(--navy);color:#fff;font-weight:600;font-size:13px}
+td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}
+th:last-child,td:last-child{text-align:left}
+tr.pz td:first-child{box-shadow:inset 4px 0 0 var(--or);font-weight:700}
+tr.cut td{border-bottom:2px solid var(--or)}
+tr.me td{background:var(--orl)}
+.lnk{background:none;border:0;padding:0;min-height:0;font-weight:700;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;min-height:32px}
+.scroll{overflow-x:auto}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+/* Playoffs */
+.br{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:center}
+.col{display:grid;gap:14px}
+.pm{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pm h3{margin:0;background:var(--navy);color:#fff;font-size:19px;padding:7px 12px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.pm h3 small{font:500 12px Inter,sans-serif;color:#c9d3e3}
+.pm.fin h3{background:var(--or)}
+.pr{display:grid;grid-template-columns:2em minmax(0,1fr) 4em;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);min-height:50px}
+.pr:first-of-type{border-top:0}
+.pr .sd{font:700 15px "Barlow Condensed",sans-serif;color:var(--mut);text-align:center}
+.pr .nm{font-weight:600;overflow-wrap:anywhere}
+.pr .nm.tbd{color:var(--mut);font-weight:400;font-style:italic}
+.pr.w .nm{color:var(--ok)}
+.pr .sc{text-align:center;font:700 22px/1 "Barlow Condensed",sans-serif}
+.pr input{width:100%;min-height:40px;text-align:center;font-size:16px;border:1px solid var(--line);border-radius:6px;background:light-dark(#fffbe6,#2a2614)}
+.champ{background:var(--or);color:#fff;border-radius:12px;padding:16px;text-align:center}
+.champ small{display:block;font-size:13px;opacity:.9}
+.champ b{font:700 34px/1.1 "Barlow Condensed",sans-serif}
+/* Dialogs */
+.ov{position:fixed;inset:0;background:rgba(5,10,20,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.ov.on{display:flex}
+.dlg{background:var(--card);border-radius:14px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.dlg h3{margin:0 0 12px;font-size:24px}
+.dlg label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.dlg select,.dlg input:not([type=checkbox]){width:100%;min-height:44px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+.dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.dlg .tog{color:var(--ink);font-size:15px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pri{background:var(--or);border-color:var(--or);color:#fff;font-weight:600}
+.dlg .err{color:var(--red);font-size:14px;min-height:1.2em;margin-top:8px}
+@media(max-width:700px){
+  .bar{position:static}
+  body.edit #tools{display:inline-block}
+  .acts{display:none;flex-basis:100%;flex-wrap:wrap;gap:8px}
+  .bar.open .acts{display:flex}
+  .acts button{flex:1 1 auto}
+  .hm{display:none}
+}
+@media(max-width:520px){
+  .g{grid-template-columns:minmax(0,1fr) 3em 1.2em 3em minmax(0,1fr);row-gap:4px}
+  .g .sl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}
+  .g .sl b,.g .sl .tag,.g .sl .was{display:inline}
+  .g .ed{grid-column:1/-1}.g .ed:empty{display:none}.g .ed button{width:100%}
+  .ng{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);row-gap:2px}
+  .ng .nt{grid-column:1/-1}.ng .nt b{display:inline;margin-right:6px}
+  .tg{grid-template-columns:minmax(0,1fr) auto}
+  .tg .dt{grid-column:1/-1}.tg .dt b{display:inline;margin-right:6px}
+}
+</style>
+</head>
+<body>
+<header class="top"><h1>Basketball Tournament 2026–27</h1><p>Round robin · every Friday · each team plays every other team once, then the top 4 go to the playoffs</p></header>
+<div class="bar" id="bar"><label for="hl">Team</label><select id="hl"><option value="">All teams</option></select><button id="xls" hidden="">Download Excel</button><button id="tools" class="org" aria-expanded="false" aria-controls="acts">Tools</button><div class="acts org" id="acts"><button id="undo" disabled="">Undo</button><button id="req" class="pri">Request a game</button><button id="away">Who can’t play</button><button id="addday">Add a Friday</button><button id="set">Times, venue and playoffs</button><label class="tog"><input type="checkbox" id="ask">Ask me before rearranging</label></div><span class="status org" id="status">Loading…</span><button id="edit" aria-pressed="false">Edit schedule</button></div>
+<main class="wrap">
+<div id="audit" class="audit org" data-dyn=""></div>
+<div id="msg" data-dyn=""></div>
+<div id="team" data-dyn=""></div>
+<div id="next" class="next" data-dyn=""></div>
+<h2>Schedule</h2>
+<div id="pastw" data-dyn=""></div>
+<div class="grid" id="days" data-dyn=""></div>
+<div id="uns" data-dyn=""></div>
+<h2 id="standings">Standings</h2>
+<p class="sub">2 points for a win, 1 for a loss. Teams level on points are split by their head-to-head results, then point difference.</p>
+<div class="scroll"><table id="stand" data-dyn=""></table></div>
+<div id="po" data-dyn=""></div>
+<p class="note fan">Scores and changes are entered by the tournament organizers.</p>
+<p class="note org">Edit mode: only you see the edit buttons; fans see the clean view. Changes save for everyone with the link.<br>Who can’t play: on any coming Friday, tap Set teams in the purple “Can’t play” row (or use Who can’t play at the top) and tick the teams that can’t play that day. Their game that day moves to another Friday and they won’t be scheduled that day.<br>No repeat matchups: the page never lets two teams meet a second time anywhere in the tournament. Any change that would create a repeat is blocked.<br>Requests: when a team asks to play a game sooner (or on a certain Friday), use Request a game. With “Ask me before rearranging” on, every change is shown first as a proposal with the list of games that would move, and nothing changes until you press Apply changes.<br>Times, venue and playoffs: set the start time of each game slot, the venue, and the playoff dates. Playoff scores can be entered once every regular-season game has a score.<br>How it works: games that are played (have a score), on a past Friday, or that you set yourself are kept fixed. Fridays that have already passed are locked: their games can’t be changed or moved (you can still enter their scores). Every other remaining game is rearranged automatically whenever you change, move or postpone a game, or change how many games a Friday has. No team ever plays twice on the same day.</p>
+</main>
+<div class="ov" id="ov2"><form class="dlg" id="dlg2"><h3>Team can’t play</h3>
+<label for="at">Team</label><select id="at"></select>
+<label for="ad">Friday</label><select id="ad"></select>
+<div class="err" id="ae"></div>
+<div class="row"><button type="submit" class="pri">Save and rearrange</button><button type="button" id="acx">Cancel</button></div>
+</form></div>
+<div class="ov" id="ov3"><form class="dlg" id="dlg3"><h3>Who can’t play?</h3>
+<label for="wd">Friday</label><select id="wd"></select>
+<label>Tick every team that can’t play that Friday</label><div id="wt" class="chk"></div>
+<div class="err" id="we"></div>
+<div class="row"><button type="submit" class="pri">Save and rearrange</button><button type="button" id="wcx">Cancel</button></div>
+</form></div>
+<div class="ov" id="ovs"><form class="dlg" id="dlgs"><h3>Times, venue and playoffs</h3>
+<label for="sv">Venue (leave empty to hide)</label><input id="sv" maxlength="80" autocomplete="off">
+<label>Start time of each game (leave empty for “Time TBA”)</label>
+<div class="two"><label for="tm0">1st game</label><label for="tm1">2nd game</label><input type="time" id="tm0"><input type="time" id="tm1"><label for="tm2">3rd game</label><label for="tm3">4th game</label><input type="time" id="tm2"><input type="time" id="tm3"></div>
+<label class="tog"><input type="checkbox" id="spo">Show the playoffs bracket (top 4)</label>
+<div class="two"><label for="sd1">Semifinals</label><label for="sd2">Final</label><input type="date" id="sd1"><input type="date" id="sd2"></div>
+<div class="err" id="se"></div>
+<div class="row"><button type="submit" class="pri">Save</button><button type="button" id="scx">Cancel</button></div>
+</form></div>
+<div class="pbar" id="pbar"><h3>Proposed changes – not applied yet</h3><div id="ptext"></div><ul id="plist"></ul><div class="row"><button class="pri" id="papply">Apply changes</button><button id="pdisc">Keep current schedule</button></div></div>
+<div class="ov" id="ov"><form class="dlg" id="dlg"><h3 id="dt">Change game</h3>
+<label for="fa">Team A</label><select id="fa"></select>
+<label for="fb">Team B</label><select id="fb"></select>
+<label for="fd">Friday</label><select id="fd"></select>
+<div class="err" id="de"></div>
+<div class="row"><button type="submit" class="pri">Save and rearrange</button><button type="button" id="pp">Postpone</button><button type="button" id="unpin">Let it move automatically</button><button type="button" id="cx">Cancel</button></div>
+</form></div>
+<script id="state" type="application/json">{"teams":["Qatar Falcons","Aneeqa","Sulu Defenders","Brotherhood","Alhuda","Ranao Knights","Kagan Brothers","POMDA"],"days":[{"date":"2026-12-04","cap":3},{"date":"2026-12-11","cap":3},{"date":"2026-12-18","cap":3},{"date":"2026-12-25","cap":4},{"date":"2027-01-01","cap":3},{"date":"2027-01-08","cap":3},{"date":"2027-01-15","cap":3},{"date":"2027-01-22","cap":3},{"date":"2027-01-29","cap":3}],"games":[{"a":0,"b":3,"d":0,"pin":true,"sa":73,"sb":70},{"a":1,"b":5,"d":0,"pin":true,"sa":58,"sb":47},{"a":2,"b":4,"d":0,"pin":true,"sa":80,"sb":71},{"a":0,"b":4,"d":1,"pin":true,"sa":79,"sb":76},{"a":1,"b":6,"d":1,"pin":true,"sa":51,"sb":74},{"a":3,"b":7,"d":1,"pin":true,"sa":54,"sb":62},{"a":4,"b":5,"d":2,"pin":false,"sa":null,"sb":null},{"a":7,"b":6,"d":2,"pin":false,"sa":null,"sb":null},{"a":2,"b":1,"d":2,"pin":false,"sa":null,"sb":null},{"a":0,"b":2,"d":3,"pin":false,"sa":null,"sb":null},{"a":3,"b":1,"d":3,"pin":false,"sa":null,"sb":null},{"a":4,"b":6,"d":3,"pin":false,"sa":null,"sb":null},{"a":7,"b":5,"d":3,"pin":false,"sa":null,"sb":null},{"a":0,"b":5,"d":4,"pin":false,"sa":null,"sb":null},{"a":3,"b":4,"d":4,"pin":false,"sa":null,"sb":null},{"a":7,"b":2,"d":4,"pin":false,"sa":null,"sb":null},{"a":6,"b":0,"d":5,"pin":false,"sa":null,"sb":null},{"a":1,"b":4,"d":5,"pin":false,"sa":null,"sb":null},{"a":3,"b":2,"d":5,"pin":false,"sa":null,"sb":null},{"a":0,"b":7,"d":6,"pin":false,"sa":null,"sb":null},{"a":5,"b":2,"d":6,"pin":false,"sa":null,"sb":null},{"a":3,"b":6,"d":6,"pin":false,"sa":null,"sb":null},{"a":7,"b":1,"d":7,"pin":false,"sa":null,"sb":null},{"a":2,"b":6,"d":7,"pin":false,"sa":null,"sb":null},{"a":5,"b":3,"d":7,"pin":false,"sa":null,"sb":null},{"a":0,"b":1,"d":8,"pin":false,"sa":null,"sb":null},{"a":4,"b":7,"d":8,"pin":false,"sa":null,"sb":null},{"a":6,"b":5,"d":8,"pin":false,"sa":null,"sb":null}],"avoid":{},"v":1,"away":{"2026-12-18":[0,3]}}</script>
+<script id="app">
+{
+const $=id=>document.getElementById(id);
+let st=JSON.parse($('state').textContent);
+const fill=s=>{s.times=Array.isArray(s.times)?s.times:[];s.venue=typeof s.venue==='string'?s.venue:'';s.po=s.po||{on:true,d1:'',d2:'',g:[{sa:null,sb:null},{sa:null,sb:null},{sa:null,sb:null}]};return s};
+fill(st);
+const hist=[];let prop=null,propText='',propErr=false;let art=null,canSave=false,timer=null,moved=new Set(),editing=-1;
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let showPast=LS.get('bbl-past')==='1';
+const N=()=>st.teams.length;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addD=(ds,n)=>{const p=ds.split('-').map(Number);return ymd(new Date(p[0],p[1]-1,p[2]+n))};
+const now=new Date();const today=ymd(now);
+const past=i=>i>=0&&st.days[i].date<today;
+const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+const has=v=>v!==null&&v!==undefined&&v!=='';
+const scored=g=>has(g.sa)&&has(g.sb);
+const fixed=g=>g.d>=0&&(g.pin||past(g.d)||scored(g));
+const ord=['1st','2nd','3rd','4th','5th','6th'];
+const isEdit=()=>document.body.classList.contains('edit');
+function fmt(ds,long){const p=ds.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-GB',long?{weekday:'long',day:'numeric',month:'long',year:'numeric'}:{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+const tf=s=>{if(!s||!/^\d{1,2}:\d{2}/.test(s))return'';const[h,m]=s.split(':').map(Number);return((h%12)||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
+const slotTime=k=>tf(st.times[k]);
+const until=ds=>{const p=ds.split('-').map(Number);const n=Math.round((new Date(p[0],p[1]-1,p[2])-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);return n<=0?'Today':n===1?'Tomorrow':'In '+n+' days'};
+function say(t,err){$('msg').innerHTML=t?'<div class="msg'+(err?' err':'')+'">'+esc(t)+'</div>':''}
+const dayGames=(v,i)=>v.games.filter(g=>g.d===i);
+const slotOf=(v,g)=>dayGames(v,g.d).indexOf(g);
+
+function replan(){
+  const n=N(),max=Math.floor(n/2);
+  const fx=st.games.filter(fixed);
+  const fxk=new Set(fx.map(g=>key(g.a,g.b)));
+  const prev={};st.games.forEach(g=>{if(!fixed(g))prev[key(g.a,g.b)]=g});
+  const R=[];for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(!fxk.has(key(a,b)))R.push([a,b]);
+  const AW=st.away||{};
+  const mkD=()=>{const D=st.days.map((d,i)=>{const f=fx.filter(g=>g.d===i),busy=new Set(AW[d.date]||[]);f.forEach(g=>{busy.add(g.a);busy.add(g.b)});let free=past(i)?0:Math.max(0,Math.min(Math.min(d.cap,max)-f.length,Math.floor((n-busy.size)/2)));
+    if(!past(i)&&(AW[d.date]||[]).length&&d.cap>f.length+free)d.cap=f.length+free;
+    return{i,busy,f,free}});
+  let extra=D.reduce((s,x)=>s+x.free,0)-R.length;
+  for(let k=D.length-1;k>=0&&extra>0;k--){const t=Math.min(D[k].free,extra);D[k].free-=t;extra-=t}
+  return D};
+  let D=mkD();
+  const avoid=st.avoid||{};
+  let best=null,nodes=0;
+  function* combos(rem,k,busy,di){
+    const idx=rem.map((p,j)=>j).filter(j=>!((avoid[key(rem[j][0],rem[j][1])]||[]).includes(di)));
+    idx.sort((x,y)=>{const px=prev[key(...rem[x])],py=prev[key(...rem[y])];return((py&&py.d===di)?1:0)-((px&&px.d===di)?1:0)});
+    const pick=[],used=new Set(busy);
+    function* rec(s){if(pick.length===k){yield pick.slice();return}for(let t=s;t<idx.length;t++){const p=rem[idx[t]];if(used.has(p[0])||used.has(p[1]))continue;used.add(p[0]);used.add(p[1]);pick.push(p);yield* rec(t+1);pick.pop();used.delete(p[0]);used.delete(p[1])}}
+    yield* rec(0);
+  }
+  const pd=p=>{const q=prev[key(p[0],p[1])];return q?q.d:-9};
+  const better=(r,k)=>!best||r<best.rem.length||(r===best.rem.length&&k>best.kept);
+  function run(tol){
+    nodes=0;
+    const dfs=(di,rem,pl,acc,kept)=>{
+      if(++nodes>80000)return;
+      if(di===D.length){if(better(rem.length,kept))best={acc:acc.slice(),rem:rem.slice(),kept};return}
+      const d=D[di];
+      if(best&&best.rem.length===0){let ub=kept;for(const p of rem)if(pd(p)>=d.i)ub++;if(ub<=best.kept)return}
+      const base=pl.slice();d.f.forEach(g=>{base[g.a]++;base[g.b]++});
+      const full=Math.min(d.free,rem.length);
+      for(let k=full;k>=0;k--){
+        if(k<full&&best&&best.rem.length===0)break;
+        for(const m of combos(rem,k,d.busy,d.i)){
+          const p=base.slice();m.forEach(([a,b])=>{p[a]++;p[b]++});
+          if(Math.max(...p)-Math.min(...p)>tol)continue;
+          const r=rem.filter(x=>!m.includes(x));acc.push(m);
+          dfs(di+1,r,p,acc,kept+m.filter(x=>pd(x)===d.i).length);acc.pop();
+          if(nodes>80000)return;
+        }
+      }
+    };
+    dfs(0,R,Array(n).fill(0),[],0);
+    return best&&best.rem.length===0;
+  }
+  const solve=()=>{best=null;D=mkD();if(!run(3))run(99);return best};
+  solve();
+  while(best.rem.length){let won=false;const cur=best,curD=D;
+    for(let k=st.days.length-1;k>=0&&!won;k--){if(past(k))continue;const day=st.days[k];
+      const busy=new Set(AW[day.date]||[]);fx.filter(g=>g.d===k).forEach(g=>{busy.add(g.a);busy.add(g.b)});
+      const em=Math.min(max,Math.floor((n-busy.size)/2)+fx.filter(g=>g.d===k).length);
+      if(day.cap>=em)continue;day.cap++;solve();
+      if(best.rem.length<cur.rem.length)won=true;else{day.cap--;best=cur;D=curD}}
+    if(!won)break}
+  const out=[];
+  D.forEach((d,j)=>{
+    st.games.filter(g=>fixed(g)&&g.d===d.i).forEach(g=>out.push(g));
+    let alt=out.length;
+    (best.acc[j]||[]).forEach(([a,b])=>{const p=prev[key(a,b)];const g=p?{...p}:(alt++%2?{a:b,b:a}:{a,b});
+      if(!p||p.d!==d.i)moved.add(key(a,b));
+      out.push({a:g.a,b:g.b,d:d.i,pin:false,sa:null,sb:null})});
+  });
+  best.rem.forEach(([a,b])=>{const p=prev[key(a,b)];out.push({a:p?p.a:a,b:p?p.b:b,d:-1,pin:false,sa:null,sb:null})});
+  st.games=out;
+}
+
+/* Standings with recent form, games left and head-to-head tiebreak */
+function table(v){
+  const n=v.teams.length,T=v.teams.map((t,i)=>({i,t,p:0,w:0,l:0,f:0,a:0,fm:[]}));
+  const sg=v.games.filter(scored).sort((x,y)=>x.d-y.d);
+  sg.forEach(g=>{const A=T[g.a],B=T[g.b],x=+g.sa,y=+g.sb;A.p++;B.p++;A.f+=x;A.a+=y;B.f+=y;B.a+=x;
+    if(x>y){A.w++;B.l++;A.fm.push('W');B.fm.push('L')}else if(y>x){B.w++;A.l++;B.fm.push('W');A.fm.push('L')}else{A.fm.push('T');B.fm.push('T')}});
+  T.forEach(r=>{r.pts=2*r.w+r.l;r.d=r.f-r.a;r.left=Math.max(0,n-1-r.p)});
+  T.sort((x,y)=>y.pts-x.pts);
+  for(let s=0;s<T.length;){let e=s;while(e<T.length&&T[e].pts===T[s].pts)e++;
+    const part=T.slice(s,e),grp=new Set(part.map(r=>r.i)),m={};part.forEach(r=>m[r.i]=0);
+    if(part.length>1)sg.forEach(g=>{if(grp.has(g.a)&&grp.has(g.b)){const x=+g.sa,y=+g.sb;if(x>y){m[g.a]+=2;m[g.b]+=1}else if(y>x){m[g.b]+=2;m[g.a]+=1}}});
+    part.sort((x,y)=>m[y.i]-m[x.i]||y.d-x.d||y.f-x.f||x.t.localeCompare(y.t));
+    T.splice(s,e-s,...part);s=e}
+  return T;
+}
+const form=r=>'<span class="fm">'+r.fm.slice(-5).map(x=>`<i class="${x}" title="${x==='W'?'Win':x==='L'?'Loss':'Tie'}">${x}</i>`).join('')+'</span>';
+function standings(T){
+  const hl=$('hl').value,po=st.po.on&&T.length>=4;
+  $('stand').innerHTML='<thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th class="hm">For</th><th class="hm">Agst</th><th>Diff</th><th>Pts</th><th>Left</th><th>Form</th></tr></thead><tbody>'+
+    T.map((r,k)=>`<tr class="${po&&k<4?'pz':''}${po&&k===3?' cut':''}${String(r.i)===hl?' me':''}"><td>${k+1}</td><td><button class="lnk" data-tm="${r.i}">${esc(r.t)}</button></td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td class="hm">${r.f}</td><td class="hm">${r.a}</td><td>${r.d>0?'+':''}${r.d}</td><td><b>${r.pts}</b></td><td>${r.left}</td><td>${r.fm.length?form(r):'<span style="color:var(--mut)">–</span>'}</td></tr>`).join('')+'</tbody>';
+}
+
+/* Next up panel */
+function drawNext(){
+  const hl=$('hl').value,nx=st.days.findIndex((d,i)=>!past(i));
+  let last=-1;for(let i=(nx<0?st.days.length:nx)-1;i>=0;i--)if(st.games.some(g=>g.d===i&&scored(g))){last=i;break}
+  const isH=g=>hl!==''&&(g.a==hl||g.b==hl);
+  const row=(g,k,res)=>{const t=slotTime(k),done=scored(g),w=done?(+g.sa>+g.sb?'a':+g.sb>+g.sa?'b':''):'';
+    return `<div class="ng${isH(g)?' hl':''}"><span class="nt"><b>${res?(ord[k]||k+1)+' game':t||'Time TBA'}</b>${res||!t?'':(ord[k]||k+1)+' game'}</span><span class="t a${w==='a'?' w':''}">${esc(st.teams[g.a])}</span><span class="vs">${done?esc(g.sa)+' – '+esc(g.sb):'vs'}</span><span class="t b${w==='b'?' w':''}">${esc(st.teams[g.b])}</span></div>`};
+  let h='';
+  if(nx>=0){const d=st.days[nx],gs=dayGames(st,nx),play=new Set();gs.forEach(g=>{play.add(g.a);play.add(g.b)});
+    const aw=(st.away||{})[d.date]||[],rest=st.teams.filter((t,k)=>!play.has(k)&&!aw.includes(k));
+    h+=`<section class="nxm" aria-label="Next games"><div class="nxh"><span>${until(d.date)}</span><b>Next up · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${st.venue?' · '+esc(st.venue):''}</small></div>`+
+      (gs.length?gs.map((g,k)=>row(g,k)).join(''):'<p class="nr">No games this Friday.</p>')+
+      `<p class="nr">${aw.length?'Can’t play: '+esc(aw.map(t=>st.teams[t]).join(', '))+'. ':''}${rest.length?'Resting: '+esc(rest.join(', '))+'.':aw.length?'':'Every team plays.'}</p></section>`;
+  }else h+=`<section class="nxm"><div class="nxh"><span>Season</span><b>Regular season finished</b><small>${st.po.on?'See the playoffs below.':'Final standings below.'}</small></div></section>`;
+  if(last>=0)h+=`<section class="nxl" aria-label="Latest results"><h3>Latest results · ${esc(fmt(st.days[last].date))}</h3>${dayGames(st,last).map((g,k)=>scored(g)?row(g,k,true):'').join('')}</section>`;
+  $('next').innerHTML=h;
+}
+
+/* Team page */
+function drawTeam(T){
+  const v=$('hl').value;if(v===''){$('team').innerHTML='';return}
+  const i=+v,r=T.find(x=>x.i===i),rank=T.indexOf(r)+1;
+  const gs=st.games.filter(g=>g.a===i||g.b===i).sort((x,y)=>(x.d<0?1e9:x.d)-(y.d<0?1e9:y.d));
+  const rows=gs.map(g=>{const opp=g.a===i?g.b:g.a,k=g.d>=0?slotOf(st,g):-1,me=g.a===i?'sa':'sb',ot=g.a===i?'sb':'sa';
+    const dt=g.d>=0?`<b>${esc(fmt(st.days[g.d].date))}</b>${k>=0?(ord[k]||k+1)+' game':''}`:'<b>Not scheduled yet</b>';
+    let ch;if(scored(g)){const x=+g[me],y=+g[ot],res=x>y?'W':x<y?'L':'T';ch=`<span class="chip ${res}">${res} ${x}–${y}</span>`}
+    else ch=`<span class="chip U">${g.d>=0?esc(slotTime(k)||'Time TBA'):'–'}</span>`;
+    return `<div class="tg"><span class="dt">${dt}</span><span class="op">vs ${esc(st.teams[opp])}</span>${ch}</div>`}).join('');
+  const off=st.days.map((d,k)=>[d,k]).filter(([d,k])=>!past(k)&&!st.games.some(g=>g.d===k&&(g.a===i||g.b===i))).map(([d])=>esc(fmt(d.date))+(((st.away||{})[d.date]||[]).includes(i)?' (can’t play)':''));
+  $('team').innerHTML=`<section class="team" aria-label="Team page"><div class="tmh"><h2>${esc(r.t)}</h2>${r.fm.length?form(r):''}<button data-tm="">Show all teams</button></div>
+    <div class="stats"><div><b>${rank}</b><span>Rank${st.po.on&&rank<=4?' · playoff spot':''}</span></div><div><b>${r.w}–${r.l}</b><span>Won–lost</span></div><div><b>${r.pts}</b><span>Points</span></div><div><b>${r.d>0?'+':''}${r.d}</b><span>Point diff</span></div><div><b>${r.left}</b><span>Games left</span></div></div>
+    ${rows}${off.length?`<div class="tmr">No game on: ${off.join(' • ')}</div>`:''}</section>`;
+}
+
+/* Playoffs */
+function poDates(){const last=st.days[st.days.length-1].date,d1=st.po.d1||addD(last,7);return[d1,st.po.d2||addD(d1,7)]}
+function drawPO(T){
+  if(!st.po.on||T.length<4){$('po').innerHTML='';return}
+  const done=st.games.length>0&&st.games.every(scored),E=isEdit()&&done&&!prop,G=st.po.g,[d1,d2]=poDates();
+  const win=(j,A,B)=>{const g=G[j];if(!A||!B||!scored(g)||+g.sa===+g.sb)return null;return +g.sa>+g.sb?A:B};
+  const s=T.slice(0,4).map((r,k)=>({...r,seed:k+1}));
+  const side=(j,X,which,label)=>{const g=G[j],w=win(j,...(j===0?[s[0],s[3]]:j===1?[s[1],s[2]]:[f1,f2]));
+    const sc=E&&X?`<input inputmode="numeric" aria-label="Score ${esc(X.t)}" data-p="${j}:${which}" value="${has(g[which])?esc(g[which]):''}">`:`<span class="sc">${has(g[which])?esc(g[which]):''}</span>`;
+    return `<div class="pr${w&&X&&w.i===X.i?' w':''}"><span class="sd">${X?X.seed:''}</span><span class="nm${X?'':' tbd'}">${X?esc(X.t):esc(label)}</span>${sc}</div>`};
+  const f1=win(0,s[0],s[3]),f2=win(1,s[1],s[2]);
+  const card=(j,title,date,A,B,la,lb,cls)=>{const t=slotTime(j<2?j:0);return `<div class="pm${cls||''}"><h3>${title}<small>${esc(fmt(date))}${t?' · '+esc(t):''}</small></h3>${side(j,A,'sa',la)}${side(j,B,'sb',lb)}</div>`};
+  const champ=win(2,f1,f2);
+  $('po').innerHTML=`<h2>Playoffs</h2><p class="sub">${done?'Final seeding from the standings.':'If the season ended today. Seeds update as results come in.'} 1st plays 4th and 2nd plays 3rd; the winners meet in the final.${st.venue?' At '+esc(st.venue)+'.':''}</p>
+   <div class="br"><div class="col">${card(0,'Semifinal 1',d1,s[0],s[3])}${card(1,'Semifinal 2',d1,s[1],s[2])}</div>
+   <div class="col">${card(2,'Final',d2,f1,f2,'Winner semifinal 1','Winner semifinal 2',' fin')}${champ?`<div class="champ"><small>Champions</small><b>${esc(champ.t)}</b></div>`:''}</div></div>`;
+}
+
+function gameRow(g,gi,k,hl,was){
+  const E=isEdit();
+  const wk=key(g.a,g.b),wd=was&&wk in was?was[wk]:undefined;
+  const w=scored(g)?(+g.sa>+g.sb?'a':+g.sb>+g.sa?'b':''):'';
+  const tag=past(g.d)?(scored(g)?'Played':'Locked'):scored(g)?'Played':g.pin?'Fixed':'Auto';
+  const cls='g'+(hl!==''&&(g.a==hl||g.b==hl)?' hl':'')+(moved.has(key(g.a,g.b))?' moved':'')+(wd!==undefined?' chg':'');
+  const wl=wd===undefined?'':`<span class="was">${wd===null||wd<0?'was unscheduled':'was '+esc(fmt(st.days[wd]?st.days[wd].date:''))}</span>`;
+  const t=k>=0?slotTime(k):'',o=k>=0?(ord[k]||k+1)+' game':'';
+  const sl=k<0?'<b>—</b>':scored(g)||!t?`<b>${o}</b>`:`<b>${t}</b><span class="tag">${o}</span>`;
+  const sc=(s,ti)=>E?`<input inputmode="numeric" aria-label="Score ${esc(st.teams[ti])}" data-s="${s}" data-i="${gi}" value="${has(g[s])?esc(g[s]):''}">`:`<span class="sc">${has(g[s])?esc(g[s]):''}</span>`;
+  return `<div class="${cls}"><span class="sl">${sl}${E?`<span class="tag">${tag}</span>`:''}${wl}</span><span class="t${w==='a'?' w':''}">${esc(st.teams[g.a])}</span>${sc('sa',g.a)}<span class="vs">${scored(g)&&!E?'–':'vs'}</span>${sc('sb',g.b)}<span class="t${w==='b'?' w':''}">${esc(st.teams[g.b])}</span><span class="ed">${E&&!past(g.d)?`<button data-e="${gi}">Change</button>`:''}</span></div>`;
+}
+function render(){
+  const real=st;let was={};
+  if(prop){const od={};real.games.forEach(g=>od[key(g.a,g.b)]=g.d);prop.games.forEach(g=>{const k=key(g.a,g.b);if(od[k]!==g.d)was[k]=od[k]});st=prop}
+  try{draw(was)}finally{st=real}
+  document.body.classList.toggle('proposing',!!prop);$('pbar').classList.toggle('on',!!prop);
+  document.querySelectorAll('.wrap input,.wrap select,.wrap button,#req,#away,#addday,#undo,#ask,#xls,#set,#edit').forEach(el=>{if(prop)el.disabled=true;else if(el.dataset.c===undefined||!past(+el.dataset.c))el.disabled=false});
+  if(!prop)$('undo').disabled=!hist.length;
+  $('ask').checked=st.confirm!==false;showAudit();
+}
+function draw(was){
+  const hl=$('hl').value,E=isEdit(),T=table(st),nx=st.days.findIndex((d,i)=>!past(i));
+  const np=st.days.filter((d,i)=>past(i)).length;
+  $('pastw').innerHTML=np?`<button class="pastbtn" id="pastbtn" aria-expanded="${showPast}">${showPast?'Hide':'Show'} ${np} past Friday${np>1?'s':''}</button>`:'';
+  $('days').innerHTML=st.days.map((d,i)=>{
+    if(past(i)&&!showPast)return'';
+    const gs=st.games.map((g,gi)=>[g,gi]).filter(([g])=>g.d===i);
+    const play=new Set();gs.forEach(([g])=>{play.add(g.a);play.add(g.b)});
+    const rest=st.teams.filter((t,k)=>!play.has(k));
+    const opts=[0,1,2,3,4].map(c=>`<option value="${c}"${c===d.cap?' selected':''}>${c} games</option>`).join('');
+    const aw=(st.away||{})[d.date]||[];
+    return `<section class="day${past(i)?' past':''}${i===nx?' nx':''}"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${i===nx?' · next up':''}${st.venue?' · '+esc(st.venue):''}</small>${E?`<select aria-label="Games on ${esc(fmt(d.date))}" data-c="${i}"${past(i)?' disabled':''}>${opts}</select>`:''}</div>`+
+      (gs.length?gs.map(([g,gi],k)=>gameRow(g,gi,k,hl,was)).join(''):'<div class="rest" style="color:var(--mut);background:none">No games this Friday</div>')+
+      (E&&!past(i)||aw.length?`<div class="away"><b>Can’t play:</b><span>${aw.length?esc(aw.map(t=>st.teams[t]).join(' • ')):'none'}</span>${E&&!past(i)?`<button data-aw="${i}">Set teams</button>`:''}</div>`:'')+
+      `<div class="rest"><b>No game:</b>${rest.length?esc(rest.join(' • ')):'None – all teams play'}</div></section>`;
+  }).join('');
+  const un=st.games.map((g,gi)=>[g,gi]).filter(([g])=>g.d<0);
+  $('uns').innerHTML=un.length?`<h2>Not yet scheduled (${un.length})</h2><p class="note">There aren't enough game slots left.${E?' Add a Friday or raise the number of games on a Friday and these will be placed automatically.':' The organizers will add dates for these games.'}</p><div class="day">${un.map(([g,gi])=>gameRow(g,gi,-1,hl,was)).join('')}</div>`:'';
+  standings(T);drawNext();drawTeam(T);drawPO(T);moved=new Set();
+}
+
+function snapshot(){hist.push(JSON.stringify(st));if(hist.length>30)hist.shift();$('undo').disabled=false}
+function audit(s){
+  const n=s.teams.length,cnt={},issues=[];
+  s.games.forEach(g=>{const k=key(g.a,g.b);cnt[k]=(cnt[k]||0)+1;if(g.a===g.b)issues.push(`${s.teams[g.a]} is set to play itself`)});
+  for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){const c=cnt[key(a,b)]||0;
+    if(c>1)issues.push(`${s.teams[a]} vs ${s.teams[b]} appears ${c} times`);
+    if(c===0)issues.push(`${s.teams[a]} vs ${s.teams[b]} is missing`)}
+  s.days.forEach((d,i)=>{const seen={};s.games.filter(g=>g.d===i).forEach(g=>[g.a,g.b].forEach(t=>{if(seen[t])issues.push(`${s.teams[t]} plays twice on ${fmt(d.date)}`);seen[t]=1}))});
+  return [...new Set(issues)];
+}
+function showAudit(){const v=prop||st,iss=audit(v),n=v.teams.length,tot=n*(n-1)/2;
+  $('audit').className='audit org'+(iss.length?' bad':'');
+  $('audit').textContent=iss.length?'Problem found: '+iss.join('; ')+'.':`Checked: no matchup is played twice in the whole tournament – each of the ${tot} games is a different pair of teams, every team meets every other team only once, through the last match. No team has two games on the same Friday.`}
+function changed(text,err){say(text,err);render();save()}
+function propose(before,text,err){
+  const iss=audit(st);
+  if(iss.length){st=JSON.parse(before);say('This change was blocked because it would break the round robin: '+iss.join('; ')+'.',true);render();return}
+  if(st.confirm===false){hist.push(before);if(hist.length>30)hist.shift();changed(text,err);return}
+  prop=st;st=JSON.parse(before);propText=text;propErr=!!err;moved=new Set();say('');
+  const od={};st.games.forEach(g=>od[key(g.a,g.b)]=g.d);
+  const items=prop.games.filter(g=>od[key(g.a,g.b)]!==g.d).map(g=>{const o=od[key(g.a,g.b)];const f=i=>i===undefined||i<0?'not scheduled':fmt(prop.days[i]?prop.days[i].date:st.days[i].date);
+    return `<li><b>${esc(prop.teams[g.a])} vs ${esc(prop.teams[g.b])}</b>: ${esc(f(o))} → ${esc(f(g.d))}</li>`});
+  const cap=prop.days.map((d,i)=>st.days[i]&&st.days[i].cap!==d.cap?`<li>${esc(fmt(d.date))}: ${st.days[i].cap} → ${d.cap} games</li>`:!st.days[i]?`<li>New Friday added: ${esc(fmt(d.date))}</li>`:'').join('');
+  $('ptext').textContent=text+' '+(items.length?items.length+' game'+(items.length>1?'s':'')+' would move:':'No other games need to move.');
+  $('plist').innerHTML=cap+items.join('');
+  render();$('papply').focus();
+}
+
+function save(){
+  if(!art){$('status').textContent=canSave?'':'Preview only – changes are not saved here';return}
+  $('status').textContent='Saving…';clearTimeout(timer);
+  timer=setTimeout(async()=>{
+    const json=JSON.stringify(st).replace(/</g,'\\u003c');
+    const html='<!DOCTYPE html>\n<html lang="en">\n'+HEAD+'\n<body>\n'+BODY+'\n<script id="state" type="application/json">'+json+'<\/script>\n<script id="app">'+$('app').textContent+'<\/script>\n</body>\n</html>';
+    try{await art.publish(html);$('status').textContent='Saved – everyone with the link sees this'}
+    catch(e){const c=e&&(e.code||e.message)||'';$('status').textContent=/not_granted|not_writer/.test(c)?'View only – you can’t save changes':/conflict/.test(c)?'Someone else saved first – reload the page':'Could not save – try again'}
+  },900);
+}
+const HEAD=(()=>{const h=document.head.cloneNode(true);h.querySelectorAll('style:not(#css),script').forEach(x=>x.remove());return h.outerHTML})();
+const BODY=(()=>{const b=document.body.cloneNode(true);b.querySelectorAll('script').forEach(s=>s.remove());b.querySelectorAll('[data-dyn]').forEach(x=>x.innerHTML='');b.querySelectorAll('.ov.on,.pbar.on').forEach(x=>x.classList.remove('on'));b.querySelector('#bar').classList.remove('open');b.querySelector('#status').textContent='Loading…';b.querySelector('#hl').innerHTML='<option value="">All teams</option>';b.querySelector('#undo').setAttribute('disabled','');b.querySelector('#edit').textContent='Edit schedule';b.querySelector('#edit').setAttribute('aria-pressed','false');return b.innerHTML.trim()})();
+
+$('hl').innerHTML+=st.teams.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join('');
+$('hl').onchange=()=>{render();if($('hl').value!=='')$('team').scrollIntoView({block:'start'})};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b||prop)return;$('hl').value=b.dataset.tm;render();
+  window.scrollTo({top:b.dataset.tm===''?0:$('team').getBoundingClientRect().top+scrollY-70,behavior:'smooth'})});
+document.addEventListener('click',e=>{if(e.target.id!=='pastbtn')return;showPast=!showPast;LS.set('bbl-past',showPast?'1':'0');render()});
+
+function setEdit(on){
+  if(!on&&prop){prop=null;say('')}
+  document.body.classList.toggle('edit',on);LS.set('bbl-edit',on?'1':'0');
+  $('edit').textContent=on?'Done editing':'Edit schedule';$('edit').setAttribute('aria-pressed',String(on));
+  $('bar').classList.remove('open');$('tools').setAttribute('aria-expanded','false');render()}
+$('edit').onclick=()=>setEdit(!isEdit());
+$('tools').onclick=()=>{const o=$('bar').classList.toggle('open');$('tools').setAttribute('aria-expanded',String(o))};
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.s||t.dataset.p){const v=t.value.trim();
+    const [obj,f]=t.dataset.s?[st.games[+t.dataset.i],t.dataset.s]:(()=>{const[j,w]=t.dataset.p.split(':');return[st.po.g[+j],w]})();
+    if(v!==''&&!/^\d{1,3}$/.test(v)){say('Scores must be whole numbers.',true);t.value=has(obj[f])?obj[f]:'';return}
+    snapshot();obj[f]=v===''?null:+v;changed('');}
+  if(t.dataset.c){const i=+t.dataset.c,c=+t.value;const fx=st.games.filter(g=>g.d===i&&fixed(g)).length;
+    if(c<fx){say(`${fmt(st.days[i].date)} already has ${fx} fixed or played games. Move one of them first.`,true);t.value=st.days[i].cap;return}
+    const before=JSON.stringify(st);st.days[i].cap=c;replan();propose(before,`${fmt(st.days[i].date)} now has ${c} games. The remaining games were rearranged.`)}
+});
+
+function opts(sel,list,v){sel.innerHTML=list.map(([val,lab])=>`<option value="${val}"${String(val)===String(v)?' selected':''}>${esc(lab)}</option>`).join('')}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-e]');if(!b)return;
+  editing=+b.dataset.e;const g=st.games[editing];if(past(g.d)){editing=-1;return}
+  const tl=st.teams.map((t,i)=>[i,t]);opts($('fa'),tl,g.a);opts($('fb'),tl,g.b);
+  opts($('fd'),[[-1,'Not scheduled yet'],...st.days.map((d,i)=>[i,fmt(d.date)]).filter(([i])=>!past(i))],g.d);
+  $('dt').textContent=st.teams[g.a]+' vs '+st.teams[g.b];$('de').textContent='';
+  $('pp').hidden=g.d<0||scored(g);$('unpin').hidden=!g.pin||scored(g);
+  $('ov').classList.add('on');$('fa').focus();
+});
+const close=()=>{$('ov').classList.remove('on');editing=-1};
+$('cx').onclick=close;$('ov').onclick=e=>{if(e.target===$('ov'))close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();['ov2','ov3','ovs'].forEach(x=>$(x).classList.remove('on'))}});
+$('dlg').onsubmit=e=>{
+  e.preventDefault();const a=+$('fa').value,b=+$('fb').value,d=+$('fd').value;
+  const err=t=>{$('de').textContent=t};
+  if(a===b)return err('Pick two different teams.');
+  if(editing===-2){const j=st.games.findIndex(x=>key(x.a,x.b)===key(a,b));
+    if(j<0)return err('That game was not found.');const x=st.games[j];
+    if(scored(x)||past(x.d))return err(`${st.teams[a]} vs ${st.teams[b]} has already been played.`);
+    if(x.d===d)return err(`${st.teams[a]} vs ${st.teams[b]} is already on that Friday.`);
+    editing=j}
+  const g=st.games[editing];
+  const other=st.games.find((x,j)=>j!==editing&&fixed(x)&&key(x.a,x.b)===key(a,b));
+  if(other)return err(`${st.teams[a]} vs ${st.teams[b]} is already fixed on ${other.d>=0?fmt(st.days[other.d].date):'another day'}.`);
+  if(past(g.d))return err('Games on past Fridays are locked.');
+  if(d>=0&&past(d))return err('You can’t move a game to a Friday that has passed.');
+  if(d>=0){
+    const clash=st.games.find((x,j)=>j!==editing&&x.d===d&&fixed(x)&&[x.a,x.b].some(t=>t===a||t===b));
+    if(clash)return err(`${st.teams[[clash.a,clash.b].find(t=>t===a||t===b)]} already has a fixed game that Friday.`);
+    const aw=((st.away||{})[st.days[d].date]||[]).find(t=>t===a||t===b);
+    if(aw!==undefined)return err(`${st.teams[aw]} can’t play on that Friday.`);
+    const fx=st.games.filter((x,j)=>j!==editing&&x.d===d&&fixed(x)).length;
+    if(fx>=4)return err('That Friday is already full.');
+  }
+  const before=JSON.stringify(st);let note='';
+  if(key(a,b)!==key(g.a,g.b)){const dup=st.games.findIndex((x,j)=>j!==editing&&key(x.a,x.b)===key(a,b));
+    if(dup>=0){const x=st.games[dup];x.a=g.a;x.b=g.b;x.sa=x.sb=null;x.pin=false}}
+  g.a=a;g.b=b;g.d=d;g.pin=d>=0;
+  if(d>=0){const fx=st.games.filter(x=>x.d===d&&fixed(x)).length;if(fx>st.days[d].cap){st.days[d].cap=fx;note=` ${fmt(st.days[d].date)} was raised to ${fx} games.`}}
+  if(st.avoid)delete st.avoid[key(a,b)];
+  close();moved.add(key(a,b));replan();
+  propose(before,`${st.teams[a]} vs ${st.teams[b]}${d>=0?' on '+fmt(st.days[d].date):' (not scheduled)'}.`+note);
+};
+$('pp').onclick=()=>{const g=st.games[editing];const before=JSON.stringify(st);const k=key(g.a,g.b);st.avoid=st.avoid||{};
+  (st.avoid[k]=st.avoid[k]||[]).push(g.d);const was=fmt(st.days[g.d].date);g.pin=false;close();replan();
+  const ng=st.games.find(x=>key(x.a,x.b)===k);moved.add(k);
+  propose(before,`Postpone ${st.teams[g.a]} vs ${st.teams[g.b]} from ${was}`+(ng&&ng.d>=0?` to ${fmt(st.days[ng.d].date)}.`:', but no free slot was found. Add a Friday.'),!(ng&&ng.d>=0))};
+$('unpin').onclick=()=>{const g=st.games[editing];const before=JSON.stringify(st);g.pin=false;close();replan();propose(before,`Let ${st.teams[g.a]} vs ${st.teams[g.b]} move automatically.`)};
+$('undo').onclick=()=>{if(!hist.length)return;st=fill(JSON.parse(hist.pop()));$('undo').disabled=!hist.length;changed('Last change undone.')};
+$('addday').onclick=()=>{const before=JSON.stringify(st);const ds=addD(st.days[st.days.length-1].date,7);
+  st.days.push({date:ds,cap:3});replan();propose(before,`Add ${fmt(ds)} with 3 games.`)};
+function openWho(i){
+  opts($('wd'),st.days.map((d,k)=>[k,fmt(d.date)+(k===st.days.findIndex((x,m)=>!past(m))?' (coming Friday)':'')]).filter(([k])=>!past(k)),i);
+  fillWho();$('we').textContent='';$('ov3').classList.add('on');$('wd').focus()}
+function fillWho(){const i=+$('wd').value,dt=st.days[i].date,aw=(st.away||{})[dt]||[];
+  $('wt').innerHTML=st.teams.map((t,k)=>{const g=st.games.find(x=>x.d===i&&(x.a===k||x.b===k)&&scored(x));
+    return `<label class="${g?'dis':''}"><input type="checkbox" value="${k}"${aw.includes(k)?' checked':''}${g?' disabled':''}>${esc(t)}</label>`}).join('')}
+$('wd').onchange=fillWho;
+$('away').onclick=()=>openWho(st.days.findIndex((d,i)=>!past(i)));
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-aw]');if(!b||prop)return;openWho(+b.dataset.aw)});
+$('wcx').onclick=()=>$('ov3').classList.remove('on');
+$('ov3').onclick=e=>{if(e.target===$('ov3'))$('ov3').classList.remove('on')};
+$('dlg3').onsubmit=e=>{e.preventDefault();const i=+$('wd').value,dt=st.days[i].date;
+  if(past(i))return $('we').textContent='That Friday has passed.';
+  const sel=[...$('wt').querySelectorAll('input:checked')].map(x=>+x.value).sort((a,b)=>a-b);
+  const old=((st.away||{})[dt]||[]).slice().sort((a,b)=>a-b);
+  if(sel.join()===old.join())return $('we').textContent='Nothing changed – tick or untick a team first.';
+  if(st.teams.length-sel.length<2)return $('we').textContent='At least two teams must be able to play.';
+  const before=JSON.stringify(st);st.away=st.away||{};
+  if(sel.length)st.away[dt]=sel;else delete st.away[dt];
+  st.games.forEach(g=>{if(g.d===i&&!scored(g)&&(sel.includes(g.a)||sel.includes(g.b)))g.pin=false});
+  $('ov3').classList.remove('on');replan();
+  propose(before,sel.length?`Can’t play on ${fmt(dt)}: ${sel.map(t=>st.teams[t]).join(', ')}.`:`All teams can play on ${fmt(dt)}.`)};
+$('acx').onclick=()=>$('ov2').classList.remove('on');
+$('ov2').onclick=e=>{if(e.target===$('ov2'))$('ov2').classList.remove('on')};
+$('dlg2').onsubmit=e=>{e.preventDefault();const t=+$('at').value,i=+$('ad').value;const dt=st.days[i].date;
+  if(past(i))return $('ae').textContent='That Friday has passed.';
+  st.away=st.away||{};if((st.away[dt]||[]).includes(t))return $('ae').textContent=`${st.teams[t]} is already marked for that Friday.`;
+  const g=st.games.find(x=>x.d===i&&(x.a===t||x.b===t));
+  if(g&&scored(g))return $('ae').textContent=`${st.teams[t]} already has a score on that Friday.`;
+  const before=JSON.stringify(st);(st.away[dt]=st.away[dt]||[]).push(t);if(g)g.pin=false;
+  $('ov2').classList.remove('on');replan();
+  propose(before,`${st.teams[t]} can’t play on ${fmt(dt)}.`+(g?` Their game vs ${st.teams[g.a===t?g.b:g.a]} needs a new date.`:''))};
+
+/* Times, venue and playoffs settings */
+$('set').onclick=()=>{$('sv').value=st.venue;[0,1,2,3].forEach(k=>$('tm'+k).value=st.times[k]||'');
+  const[d1,d2]=poDates();$('spo').checked=!!st.po.on;$('sd1').value=d1;$('sd2').value=d2;$('se').textContent='';$('ovs').classList.add('on');$('sv').focus()};
+$('scx').onclick=()=>$('ovs').classList.remove('on');
+$('ovs').onclick=e=>{if(e.target===$('ovs'))$('ovs').classList.remove('on')};
+$('dlgs').onsubmit=e=>{e.preventDefault();const d1=$('sd1').value,d2=$('sd2').value,last=st.days[st.days.length-1].date;
+  if($('spo').checked){if(!d1||!d2)return $('se').textContent='Pick both playoff dates.';
+    if(d1<=last)return $('se').textContent='The semifinals must be after the last Friday ('+fmt(last)+').';
+    if(d2<d1)return $('se').textContent='The final can’t be before the semifinals.'}
+  snapshot();st.venue=$('sv').value.trim();st.times=[0,1,2,3].map(k=>$('tm'+k).value||'');
+  st.po.on=$('spo').checked;st.po.d1=d1===addD(last,7)?'':d1;st.po.d2=d2===addD(d1,7)?'':d2;
+  $('ovs').classList.remove('on');changed('Times, venue and playoffs saved.')};
+
+let dl=null;
+function loadX(){return new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';sc.onload=()=>ok(window.XLSX);sc.onerror=no;document.head.appendChild(sc)})}
+function buildWb(X){
+  const v=st,T=v.teams,wb=X.utils.book_new();
+  const bd={style:'thin',color:{rgb:'BFBFBF'}},B={top:bd,bottom:bd,left:bd,right:bd};
+  const base={font:{name:'Arial',sz:11},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:B};
+  const st_=(o)=>Object.assign({},base,o);
+  const S={title:{font:{name:'Arial',sz:16,bold:true}},
+    day:st_({font:{name:'Arial',sz:13,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'E8702A'}}}),
+    dayPast:st_({font:{name:'Arial',sz:13,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'6B7280'}}}),
+    hd:st_({font:{name:'Arial',sz:11,bold:true},fill:{fgColor:{rgb:'D9E1F2'}}}),
+    c:st_({}),tb:st_({font:{name:'Arial',sz:11,bold:true}}),
+    sc:st_({fill:{fgColor:{rgb:'FFF2CC'}}}),
+    win:st_({font:{name:'Arial',sz:11,bold:true,color:{rgb:'1D7A46'}}}),
+    away:st_({font:{name:'Arial',sz:11,color:{rgb:'4B3AA8'}},fill:{fgColor:{rgb:'F3F0FF'}},alignment:{horizontal:'left',vertical:'center',wrapText:true}}),
+    rest:st_({font:{name:'Arial',sz:11,italic:true,color:{rgb:'B42318'}},fill:{fgColor:{rgb:'FFF5F5'}},alignment:{horizontal:'left',vertical:'center',wrapText:true}})};
+  const cell=(v,s)=>({v:v===null||v===undefined?'':v,t:typeof v==='number'?'n':'s',s});
+  function block(rows,merges,i){
+    const d=v.days[i],gs=v.games.filter(g=>g.d===i),r0=rows.length;
+    const play=new Set();gs.forEach(g=>{play.add(g.a);play.add(g.b)});
+    const aw=((v.away||{})[d.date]||[]),rest=T.filter((t,k)=>!play.has(k));
+    rows.push([cell(`Day ${i+1} – ${fmt(d.date,true)}  (${gs.length} games)${v.venue?' – '+v.venue:''}`,past(i)?S.dayPast:S.day),...Array(6).fill(cell('',past(i)?S.dayPast:S.day))]);merges.push({s:{r:r0,c:0},e:{r:r0,c:6}});
+    rows.push(['Game','Team A','Score','','Score','Team B','Winner'].map(x=>cell(x,S.hd)));
+    gs.forEach((g,k)=>{const done=scored(g),w=done?(+g.sa>+g.sb?T[g.a]:+g.sb>+g.sa?T[g.b]:'Tie'):'';
+      rows.push([cell((ord[k]||k+1)+' Game'+(slotTime(k)?' – '+slotTime(k):''),S.c),cell(T[g.a],S.tb),cell(done?+g.sa:'',S.sc),cell('vs',S.c),cell(done?+g.sb:'',S.sc),cell(T[g.b],S.tb),cell(w,S.win)])});
+    if(!gs.length)rows.push([cell('No games this Friday',S.c),...Array(6).fill(cell('',S.c))]),merges.push({s:{r:rows.length-1,c:0},e:{r:rows.length-1,c:6}});
+    if(aw.length){rows.push([cell('Can’t play:',S.away),cell(aw.map(t=>T[t]).join(', '),S.away),...Array(5).fill(cell('',S.away))]);merges.push({s:{r:rows.length-1,c:1},e:{r:rows.length-1,c:6}})}
+    rows.push([cell('No game:',S.rest),cell(rest.length?rest.join(', '):'None – all teams play',S.rest),...Array(5).fill(cell('',S.rest))]);merges.push({s:{r:rows.length-1,c:1},e:{r:rows.length-1,c:6}});
+  }
+  const cols=[{wch:16},{wch:20},{wch:8},{wch:5},{wch:8},{wch:20},{wch:20}];
+  const mk=(rows,merges)=>{const ws=X.utils.aoa_to_sheet(rows.map(r=>r.map(c=>c&&c.v!==undefined?c.v:c)));
+    rows.forEach((r,ri)=>r.forEach((c,ci)=>{if(c&&c.s){const a=X.utils.encode_cell({r:ri,c:ci});ws[a]=ws[a]||{t:'s',v:''};ws[a].s=c.s}}));
+    ws['!merges']=merges;ws['!cols']=cols;return ws};
+  const rows=[[cell('Basketball Tournament 2026–27 – Schedule',S.title)],[cell('Round robin · every team plays every other team once · exported '+fmt(today,true),{font:{name:'Arial',sz:9,italic:true,color:{rgb:'595959'}}})],[]],merges=[];
+  v.days.forEach((d,i)=>{block(rows,merges,i);rows.push([])});
+  const un=v.games.filter(g=>g.d<0);
+  if(un.length){rows.push([cell('Not yet scheduled',S.dayPast)]);un.forEach(g=>rows.push([cell('',S.c),cell(T[g.a],S.tb),cell('',S.c),cell('vs',S.c),cell('',S.c),cell(T[g.b],S.tb),cell('',S.c)]))}
+  X.utils.book_append_sheet(wb,mk(rows,merges),'All Fridays');
+  v.days.forEach((d,i)=>{const r=[],m=[];block(r,m,i);const p=d.date.split('-').map(Number);
+    const nm=new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}).replace(/[\\/?*:\[\]]/g,' ');
+    X.utils.book_append_sheet(wb,mk(r,m),nm.slice(0,31))});
+  const tab=table(v);
+  const sr=[[cell('Standings',S.title)],[cell('2 points for a win, 1 for a loss. Ties: head-to-head, then point difference.',{font:{name:'Arial',sz:9,italic:true,color:{rgb:'595959'}}})],['Rank','Team','Played','Won','Lost','For','Against','Diff','Pts','Left','Form'].map(x=>cell(x,S.hd)),...tab.map((r,k)=>[k+1,r.t,r.p,r.w,r.l,r.f,r.a,r.d,r.pts,r.left,r.fm.slice(-5).join(' ')].map((x,j)=>cell(x,j===1||j===8?S.tb:S.c)))];
+  const sws=mk(sr,[]);sws['!cols']=[{wch:7},{wch:20},{wch:9},{wch:7},{wch:7},{wch:8},{wch:9},{wch:7},{wch:7},{wch:7},{wch:14}];
+  X.utils.book_append_sheet(wb,sws,'Standings');
+  if(v.po.on&&tab.length>=4){const G=v.po.g,[d1,d2]=poDates(),s=tab.slice(0,4);
+    const w=(j,A,B)=>A&&B&&scored(G[j])&&+G[j].sa!==+G[j].sb?(+G[j].sa>+G[j].sb?A:B):null;
+    const f1=w(0,s[0],s[3]),f2=w(1,s[1],s[2]),ch=w(2,f1,f2);
+    const pr=(n,dt,A,B,j)=>[cell(n,S.tb),cell(fmt(dt),S.c),cell(A?A.t:'TBD',S.tb),cell(has(G[j].sa)?+G[j].sa:'',S.sc),cell('vs',S.c),cell(has(G[j].sb)?+G[j].sb:'',S.sc),cell(B?B.t:'TBD',S.tb)];
+    const pw=[[cell('Playoffs',S.title)],[],['Round','Date','Team A','Score','','Score','Team B'].map(x=>cell(x,S.hd)),pr('Semifinal 1',d1,s[0],s[3],0),pr('Semifinal 2',d1,s[1],s[2],1),pr('Final',d2,f1,f2,2),[],[cell('Champions',S.tb),cell(ch?ch.t:'TBD',S.win)]];
+    const pws=mk(pw,[]);pws['!cols']=[{wch:14},{wch:18},{wch:20},{wch:8},{wch:5},{wch:8},{wch:20}];X.utils.book_append_sheet(wb,pws,'Playoffs')}
+  return wb;
+}
+window.__buildWb=buildWb;
+$('xls').onclick=async()=>{const b=$('xls');b.disabled=true;b.textContent='Preparing…';
+  try{const X=await loadX();const out=X.write(buildWb(X),{type:'array',bookType:'xlsx'});
+    await dl.save({filename:'Basketball Tournament Schedule.xlsx',data:new Uint8Array(out)});say('Excel file downloaded.')}
+  catch(e){const c=e&&e.code;if(c!=='declined')say(c==='host_unavailable'?'This app can’t save files – open the page in a browser or on a computer to download.':'The Excel file could not be made. Please try again.',true)}
+  finally{b.disabled=false;b.textContent='Download Excel'}};
+(async()=>{try{dl=window.claude&&await window.claude.use('downloads')}catch(e){dl=null}if(dl)$('xls').hidden=false})();
+$('papply').onclick=()=>{if(!prop)return;hist.push(JSON.stringify(st));if(hist.length>30)hist.shift();const od={};st.games.forEach(g=>od[key(g.a,g.b)]=g.d);st=prop;prop=null;
+  st.games.forEach(g=>{if(od[key(g.a,g.b)]!==g.d)moved.add(key(g.a,g.b))});changed('Applied: '+propText,propErr)};
+$('pdisc').onclick=()=>{prop=null;say('No changes made – the schedule is the same as before.');render()};
+$('ask').onchange=()=>{st.confirm=$('ask').checked;changed($('ask').checked?'You will now see a preview before any games are rearranged.':'Changes will now apply straight away.')};
+$('req').onclick=()=>{
+  editing=-2;const tl=st.teams.map((t,i)=>[i,t]);
+  const open=st.games.filter(g=>!scored(g)&&!past(g.d));const f=open[0]||st.games[0];
+  opts($('fa'),tl,f.a);opts($('fb'),tl,f.b);
+  const nx=st.days.findIndex((d,i)=>!past(i));
+  opts($('fd'),st.days.map((d,i)=>[i,fmt(d.date)+(i===nx?' (coming Friday)':'')]).filter(([i])=>!past(i)),nx);
+  $('dt').textContent='Request a game';$('de').textContent='';
+  $('pp').hidden=true;$('unpin').hidden=true;$('ov').classList.add('on');$('fa').focus();
+};
+
+document.body.classList.toggle('edit',LS.get('bbl-edit')==='1');
+if(isEdit()){$('edit').textContent='Done editing';$('edit').setAttribute('aria-pressed','true')}
+render();
+$('status').textContent='Connecting…';
+(async()=>{try{art=window.claude&&await window.claude.use('artifact')}catch(e){art=null}
+  $('status').textContent=art?'Changes save for everyone with the link':'Preview only – changes are not saved here'})();
+}
+</script>
+</body>
+</html>
