@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Basketball Tournament Schedule</title>
-<meta name="claude:search" content="A live round-robin basketball tournament schedule with tabs for news with upcoming and previous games, the full game schedule, match results and standings, a Next up panel, one card per Friday with game times, team pages, a standings table with recent form and a playoffs bracket. Fans see a clean read-only view; organizers switch to edit mode to enter scores and move games, and the remaining games rearrange automatically. Works like a fixtures list or league scheduler.">
+<meta name="claude:search" content="A live round-robin basketball tournament schedule with tabs for news with upcoming and previous games, the full game schedule, match results, team rosters with players and coaches, and standings, a Next up panel, one card per Friday with game times, team pages, a standings table with recent form and a playoffs bracket. Fans see a clean read-only view; organizers switch to edit mode to enter scores and move games, and the remaining games rearrange automatically. Works like a fixtures list or league scheduler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style id="css">
@@ -115,6 +115,24 @@ html{scroll-padding-top:60px}
 .hd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .hd span{font:600 12px Inter,sans-serif;color:var(--or)}
 .hd p{margin:2px 0 0;font:600 17px/1.35 Inter,sans-serif}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.tc{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding-bottom:6px}
+.tch{background:var(--navy);padding:10px 14px}
+.tch .lnk{color:#fff;font:700 24px/1.1 "Barlow Condensed",sans-serif;text-decoration-color:rgba(255,255,255,.35)}
+.tch small{display:block;color:#c9d3e3;font-size:13px}
+.coach{margin:0;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.coach span{display:block;font:600 12px Inter,sans-serif;color:var(--or)}
+.coach i{color:var(--mut);font-weight:400}
+.pl{list-style:none;margin:0;padding:4px 14px}
+.tmro .pl{columns:2;column-gap:14px}
+.pl li{padding:4px 0;break-inside:avoid;display:flex;gap:8px}
+.pl .no{flex:none;width:2.2em;text-align:right;font:700 15px "Barlow Condensed",sans-serif;color:var(--mut)}
+.tbd{margin:0;padding:10px 14px;color:var(--mut);font-style:italic}
+.rbtn{margin:6px 14px 8px}
+.tmro{border-top:1px solid var(--line)}
+.tmro h3{margin:0;padding:12px 16px 0;font-size:22px}
+.tmro .coach,.tmro .pl,.tmro .tbd{padding-left:16px;padding-right:16px}
+.dlg textarea{width:100%;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;resize:vertical}
 .more{display:block;padding:12px 16px;border-top:1px solid var(--line);color:var(--or);font-weight:600;text-decoration:none}
 .more:hover{text-decoration:underline}
 /* Team page */
@@ -203,7 +221,7 @@ tr.me td{background:var(--orl)}
 </head>
 <body>
 <header class="top"><h1>BBL SEASON 11</h1><p>Round robin · every Friday · each team plays every other team once, then the top 4 go to the playoffs</p></header>
-<nav class="tabs" id="tabs" aria-label="Sections"><a href="#news" id="t-news">News</a><a href="#schedule" id="t-schedule">Game schedule</a><a href="#results" id="t-results">Match results <span class="cnt" id="nres" data-dyn=""></span></a><a href="#standings" id="t-standings">Standings &amp; playoffs</a></nav>
+<nav class="tabs" id="tabs" aria-label="Sections"><a href="#news" id="t-news">News</a><a href="#schedule" id="t-schedule">Game schedule</a><a href="#results" id="t-results">Match results <span class="cnt" id="nres" data-dyn=""></span></a><a href="#teams" id="t-teams">Teams</a><a href="#standings" id="t-standings">Standings &amp; playoffs</a></nav>
 <div class="bar" id="bar"><label for="hl">Team</label><select id="hl"><option value="">All teams</option></select><button id="xls" hidden="">Download Excel</button><button id="tools" class="org" aria-expanded="false" aria-controls="acts">Tools</button><div class="acts org" id="acts"><button id="undo" disabled="">Undo</button><button id="req" class="pri">Request a game</button><button id="away">Who can’t play</button><button id="addday">Add a Friday</button><button id="set">Times, venue and playoffs</button><label class="tog"><input type="checkbox" id="ask">Ask me before rearranging</label></div><span class="status org" id="status">Loading…</span><button id="edit" aria-pressed="false">Edit schedule</button></div>
 <main class="wrap">
 <div id="audit" class="audit org" data-dyn=""></div>
@@ -223,6 +241,11 @@ tr.me td{background:var(--orl)}
 <h2>Match results</h2>
 <p class="sub" id="rsub" data-dyn=""></p>
 <div class="grid" id="res" data-dyn=""></div>
+</section>
+<section class="view" id="v-teams" aria-labelledby="t-teams">
+<h2>Teams</h2>
+<p class="sub" id="tsub" data-dyn=""></p>
+<div class="tgrid" id="tlist" data-dyn=""></div>
 </section>
 <section class="view" id="v-standings" aria-labelledby="t-standings">
 <h2 id="standings">Standings</h2>
@@ -254,6 +277,12 @@ tr.me td{background:var(--orl)}
 <div class="err" id="se"></div>
 <div class="row"><button type="submit" class="pri">Save</button><button type="button" id="scx">Cancel</button></div>
 </form></div>
+<div class="ov" id="ovr"><form class="dlg" id="dlgr"><h3 id="rt">Roster</h3>
+<label for="rc">Coach</label><input id="rc" maxlength="60" autocomplete="off">
+<label for="rp">Players: one per line, jersey number first if you have it (for example “7 Ahmed Ali”)</label><textarea id="rp" rows="10"></textarea>
+<div class="err" id="re"></div>
+<div class="row"><button type="submit" class="pri">Save roster</button><button type="button" id="rcx">Cancel</button></div>
+</form></div>
 <div class="pbar" id="pbar"><h3>Proposed changes – not applied yet</h3><div id="ptext"></div><ul id="plist"></ul><div class="row"><button class="pri" id="papply">Apply changes</button><button id="pdisc">Keep current schedule</button></div></div>
 <div class="ov" id="ov"><form class="dlg" id="dlg"><h3 id="dt">Change game</h3>
 <label for="fa">Team A</label><select id="fa"></select>
@@ -267,7 +296,7 @@ tr.me td{background:var(--orl)}
 {
 const $=id=>document.getElementById(id);
 let st=JSON.parse($('state').textContent);
-const fill=s=>{s.times=Array.isArray(s.times)?s.times:[];s.venue=typeof s.venue==='string'?s.venue:'';s.po=s.po||{on:true,d1:'',d2:'',g:[{sa:null,sb:null},{sa:null,sb:null},{sa:null,sb:null}]};return s};
+const fill=s=>{s.rosters=Array.isArray(s.rosters)?s.rosters:[];s.times=Array.isArray(s.times)?s.times:[];s.venue=typeof s.venue==='string'?s.venue:'';s.po=s.po||{on:true,d1:'',d2:'',g:[{sa:null,sb:null},{sa:null,sb:null},{sa:null,sb:null}]};return s};
 fill(st);
 const hist=[];let prop=null,propText='',propErr=false;let art=null,canSave=false,timer=null,moved=new Set(),editing=-1;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -426,8 +455,31 @@ function drawTeam(T){
   const off=st.days.map((d,k)=>[d,k]).filter(([d,k])=>!past(k)&&!st.games.some(g=>g.d===k&&(g.a===i||g.b===i))).map(([d])=>esc(fmt(d.date))+(((st.away||{})[d.date]||[]).includes(i)?' (can’t play)':''));
   $('team').innerHTML=`<section class="team" aria-label="Team page"><div class="tmh"><h2>${esc(r.t)}</h2>${r.fm.length?form(r):''}<button data-tm="">Show all teams</button></div>
     <div class="stats"><div><b>${rank}</b><span>Rank${st.po.on&&rank<=4?' · playoff spot':''}</span></div><div><b>${r.w}–${r.l}</b><span>Won–lost</span></div><div><b>${r.pts}</b><span>Points</span></div><div><b>${r.d>0?'+':''}${r.d}</b><span>Point diff</span></div><div><b>${r.left}</b><span>Games left</span></div></div>
-    ${rows}${off.length?`<div class="tmr">No game on: ${off.join(' • ')}</div>`:''}</section>`;
+    ${rows}${off.length?`<div class="tmr">No game on: ${off.join(' • ')}</div>`:''}<div class="tmro"><h3>Roster</h3>${roster(i)}</div></section>`;
 }
+
+/* Teams and rosters */
+const R_=i=>st.rosters[i]||{coach:'',players:[]};
+function roster(i){const r=R_(i),E=isEdit();
+  const pl=r.players.length?'<ol class="pl">'+r.players.map(p=>`<li><span class="no">${p.no?esc(p.no):''}</span>${esc(p.n)}</li>`).join('')+'</ol>':`<p class="tbd">${E?'No players yet.':'Players to be announced.'}</p>`;
+  return `<p class="coach"><span>Coach</span>${r.coach?esc(r.coach):'<i>To be announced</i>'}</p>${pl}${E?`<button class="rbtn" data-ro="${i}">Edit roster</button>`:''}`}
+function drawTeams(T){
+  const filled=st.teams.filter((t,i)=>R_(i).players.length).length,em=st.teams.length-filled;
+  $('tsub').textContent=`${st.teams.length} teams. Tap a team name to see its games and results.`+(isEdit()&&em?` ${em} roster${em>1?'s are':' is'} still empty: use Edit roster on each team.`:'');
+  $('tlist').innerHTML=T.slice().sort((x,y)=>x.t.localeCompare(y.t)).map(r=>{const rank=T.indexOf(r)+1,n=R_(r.i).players.length;
+    return `<section class="tc"><div class="tch"><button class="lnk" data-tm="${r.i}">${esc(r.t)}</button><small>${rank}${['st','nd','rd'][rank-1]||'th'} · ${r.w}–${r.l} · ${r.pts} pts${n?' · '+n+' players':''}</small></div>${roster(r.i)}</section>`}).join('');
+}
+$('rcx').onclick=()=>$('ovr').classList.remove('on');
+$('ovr').onclick=e=>{if(e.target===$('ovr'))$('ovr').classList.remove('on')};
+let rEdit=-1;
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-ro]');if(!b||prop)return;rEdit=+b.dataset.ro;const r=R_(rEdit);
+  $('rt').textContent=st.teams[rEdit]+' roster';$('rc').value=r.coach;$('rp').value=r.players.map(p=>(p.no?p.no+' ':'')+p.n).join('\n');$('re').textContent='';$('ovr').classList.add('on');$('rc').focus()});
+$('dlgr').onsubmit=e=>{e.preventDefault();
+  const players=$('rp').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^#?(\d{1,3})[\s.\-)]+(.+)$/);return m?{no:m[1],n:m[2].trim()}:{no:'',n:x}});
+  if(players.length>30)return $('re').textContent='That is more than 30 players – please check the list.';
+  if(players.some(p=>p.n.length>60))return $('re').textContent='One of the names is too long.';
+  snapshot();for(let k=0;k<st.teams.length;k++)st.rosters[k]=st.rosters[k]||{coach:'',players:[]};
+  st.rosters[rEdit]={coach:$('rc').value.trim(),players};$('ovr').classList.remove('on');changed(`${st.teams[rEdit]} roster saved.`)};
 
 /* Playoffs */
 function poDates(){const last=st.days[st.days.length-1].date,d1=st.po.d1||addD(last,7);return[d1,st.po.d2||addD(d1,7)]}
@@ -491,7 +543,7 @@ function draw(was){
   $('nres').textContent=nres?String(nres):'';
   const un=st.games.map((g,gi)=>[g,gi]).filter(([g])=>g.d<0);
   $('uns').innerHTML=un.length?`<h2>Not yet scheduled (${un.length})</h2><p class="note">There aren't enough game slots left.${E?' Add a Friday or raise the number of games on a Friday and these will be placed automatically.':' The organizers will add dates for these games.'}</p><div class="day">${un.map(([g,gi])=>gameRow(g,gi,-1,hl,was)).join('')}</div>`:'';
-  standings(T);drawHeads(T);drawNext();drawTeam(T);drawPO(T);moved=new Set();
+  standings(T);drawTeams(T);drawHeads(T);drawNext();drawTeam(T);drawPO(T);moved=new Set();
 }
 
 function snapshot(){hist.push(JSON.stringify(st));if(hist.length>30)hist.shift();$('undo').disabled=false}
@@ -539,7 +591,7 @@ $('hl').innerHTML+=st.teams.map((t,i)=>`<option value="${i}">${esc(t)}</option>`
 $('hl').onchange=()=>{render();if($('hl').value!=='')$('team').scrollIntoView({block:'start'})};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b||prop)return;$('hl').value=b.dataset.tm;render();
   window.scrollTo({top:b.dataset.tm===''?0:$('team').getBoundingClientRect().top+scrollY-70,behavior:'smooth'})});
-const VIEWS=['news','schedule','results','standings'];
+const VIEWS=['news','schedule','results','teams','standings'];
 function showView(top){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'news';
   VIEWS.forEach(x=>{$('v-'+x).classList.toggle('on',x===v);const a=$('t-'+x);if(x===v){a.setAttribute('aria-current','page');const tb=$('tabs');tb.scrollLeft=Math.max(0,a.offsetLeft-(tb.clientWidth-a.offsetWidth)/2)}else a.removeAttribute('aria-current')});
   if(top&&$('tabs').getBoundingClientRect().top<=0)window.scrollTo({top:$('tabs').offsetTop});}
@@ -576,7 +628,7 @@ document.addEventListener('click',e=>{
 });
 const close=()=>{$('ov').classList.remove('on');editing=-1};
 $('cx').onclick=close;$('ov').onclick=e=>{if(e.target===$('ov'))close()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();['ov2','ov3','ovs'].forEach(x=>$(x).classList.remove('on'))}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();['ov2','ov3','ovs','ovr'].forEach(x=>$(x).classList.remove('on'))}});
 $('dlg').onsubmit=e=>{
   e.preventDefault();const a=+$('fa').value,b=+$('fb').value,d=+$('fd').value;
   const err=t=>{$('de').textContent=t};
