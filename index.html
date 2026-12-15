@@ -139,6 +139,8 @@ html{scroll-padding-top:60px}
 .rb.pc{background:light-dark(#e4f2e7,#16391f);color:light-dark(#0b5d2a,#cfe6d5);border-color:light-dark(#0b5d2a,#5f8f6c)}
 .tbd{margin:0;padding:10px 14px;color:var(--mut);font-style:italic}
 .rbtn{margin:6px 14px 8px}
+.mv{display:inline-flex;gap:3px;margin-right:4px;vertical-align:middle}.mv button{min-width:30px;min-height:30px;padding:0 6px;font-size:12px;line-height:1}.mv button:disabled{opacity:.35}.ng>.mv{grid-column:1/-1;justify-self:start;margin:0 0 2px}.ng .mv button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px}
+.pubb{flex-basis:100%;margin-top:6px;min-height:36px;background:var(--or);border-color:var(--or);color:#fff;font-weight:600;font-size:13px;justify-self:start;width:max-content}
 .race{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:8px}
 .rc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .rc h3{margin:0;background:var(--navy);color:#fff;padding:12px 16px;font-size:24px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
@@ -535,12 +537,12 @@ function drawNext(){
   let last=-1;for(let i=(nx<0?st.days.length:nx)-1;i>=0;i--)if(st.games.some(g=>g.d===i&&scored(g))){last=i;break}
   const isH=g=>hl!==''&&(g.a==hl||g.b==hl);
   const row=(g,k,res)=>{const t=slotTime(k),done=scored(g),w=done?(+g.sa>+g.sb?'a':+g.sb>+g.sa?'b':''):'';
-    return `<div class="ng${isH(g)?' hl':''}"><span class="nt"><b>${res?(ord[k]||k+1)+' game':t||'Time TBA'}</b>${res||!t?'':(ord[k]||k+1)+' game'}</span><span class="t a${w==='a'?' w':''}">${lg(g.a)}<span>${esc(st.teams[g.a])}</span></span><span class="vs">${done?esc(g.sa)+' – '+esc(g.sb):'vs'}</span><span class="t b${w==='b'?' w':''}"><span>${esc(st.teams[g.b])}</span>${lg(g.b)}</span>${res?AW_.map(([f,l])=>`<span class="npog">${l}: <b${g[f]?'':' class="tba"'}>${g[f]?esc(g[f]):'To be announced'}</b>${g[f+'T']?' <i>'+esc(g[f+'T'])+'</i>':''}</span>`).join(''):''}</div>`};
+    return `<div class="ng${isH(g)?' hl':''}">${!res&&isEdit()?mvB(g,st.games.indexOf(g),k):''}<span class="nt"><b>${res||!t?(ord[k]||k+1)+' game':t}</b>${res?'':t?(ord[k]||k+1)+' game':'Time TBA'}</span><span class="t a${w==='a'?' w':''}">${lg(g.a)}<span>${esc(st.teams[g.a])}</span></span><span class="vs">${done?esc(g.sa)+' – '+esc(g.sb):'vs'}</span><span class="t b${w==='b'?' w':''}"><span>${esc(st.teams[g.b])}</span>${lg(g.b)}</span>${res?AW_.map(([f,l])=>`<span class="npog">${l}: <b${g[f]?'':' class="tba"'}>${g[f]?esc(g[f]):'To be announced'}</b>${g[f+'T']?' <i>'+esc(g[f+'T'])+'</i>':''}</span>`).join(''):''}</div>`};
   let h='';
-  if(nx>=0&&!isEdit()){const d=st.days[nx];h+=`<section class="nxm" aria-label="Next game day"><div class="nxh"><span>${until(d.date)}</span><b>Next game day · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${st.venue?' · '+esc(st.venue):''}</small></div><p class="nr">Matchups will be announced by the organizers.</p></section>`}
+  if(nx>=0&&!isEdit()&&!st.days[nx].pub){const d=st.days[nx];h+=`<section class="nxm" aria-label="Next game day"><div class="nxh"><span>${until(d.date)}</span><b>Next game day · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${st.venue?' · '+esc(st.venue):''}</small></div><p class="nr">Matchups will be announced by the organizers.</p></section>`}
   else if(nx>=0){const d=st.days[nx],gs=dayGames(st,nx),play=new Set();gs.forEach(g=>{play.add(g.a);play.add(g.b)});
     const aw=(st.away||{})[d.date]||[],rest=st.teams.filter((t,k)=>!play.has(k)&&!aw.includes(k));
-    h+=`<section class="nxm" aria-label="Next games"><div class="nxh"><span>${until(d.date)}</span><b>Upcoming games · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${st.venue?' · '+esc(st.venue):''}</small></div>`+
+    h+=`<section class="nxm" aria-label="Next games"><div class="nxh"><span>${until(d.date)}</span><b>Upcoming games · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${st.venue?' · '+esc(st.venue):''}</small>${isEdit()?`<button class="pubb" data-pub="${nx}">${d.pub?'Shown to fans · Hide':'Hidden from fans · Announce'}</button>`:''}</div>`+
       (gs.length?gs.map((g,k)=>row(g,k)).join(''):'<p class="nr">No games this Friday.</p>')+
       `<p class="nr">${aw.length?'Can’t play: '+esc(aw.map(t=>st.teams[t]).join(', '))+'. ':''}${rest.length?'Resting: '+esc(rest.join(', '))+'.':aw.length?'':'Every team plays.'}</p></section>`;
   }else h+=`<section class="nxm"><div class="nxh"><span>Season</span><b>Regular season finished</b><small>${st.po.on?'See the playoffs below.':'Final standings below.'}</small></div></section>`;
@@ -552,7 +554,7 @@ function drawNext(){
 function drawTeam(T){
   const v=$('hl').value;if(v===''){$('team').innerHTML='';return}
   const i=+v,r=T.find(x=>x.i===i),rank=T.indexOf(r)+1;
-  const gs=st.games.filter(g=>(g.a===i||g.b===i)&&(isEdit()||scored(g))).sort((x,y)=>(x.d<0?1e9:x.d)-(y.d<0?1e9:y.d));
+  const gs=st.games.filter(g=>(g.a===i||g.b===i)&&(isEdit()||scored(g)||(g.d>=0&&st.days[g.d].pub))).sort((x,y)=>(x.d<0?1e9:x.d)-(y.d<0?1e9:y.d));
   const rows=gs.map(g=>{const opp=g.a===i?g.b:g.a,k=g.d>=0?slotOf(st,g):-1,me=g.a===i?'sa':'sb',ot=g.a===i?'sb':'sa';
     const dt=g.d>=0?`<b>${esc(fmt(st.days[g.d].date))}</b>${k>=0?(ord[k]||k+1)+' game':''}`:'<b>Not scheduled yet</b>';
     let ch;if(scored(g)){const x=+g[me],y=+g[ot],res=x>y?'W':x<y?'L':'T';ch=`<span class="chip ${res}">${res} ${x}–${y}</span>`}
@@ -592,6 +594,11 @@ function race(T,f){const top=T.slice(0,3).map(r=>r.i),rk=i=>T.findIndex(r=>r.i==
 function drawRace(T){const ord_=['1st','2nd','3rd'];
   const card=(f,title,aw)=>{const L=race(T,f);return `<section class="rc"><h3>${title}<small>Top 3 candidates</small></h3>${L.length?'<ol>'+L.map((e,k)=>`<li><span class="rk">${k+1}</span>${lg(e.t)}<span class="nm"><b>${esc(e.n)}</b><small>${esc(st.teams[e.t])} · ${ord_[e.rank-1]||e.rank+'th'} in standings</small></span><span class="ct"><b>${e.c}×</b><small>${e.s?e.s+' stats':''}</small></span></li>`).join('')+'</ol>':'<p class="tbd">No candidates yet.</p>'}<p class="crit">Criteria: the player’s team is in the top 3 of the standings, and he has the most ${aw} awards. If tied: more total stats (PTS + REB + AST + STL + BLK) in award games, then the higher-ranked team.</p></section>`};
   return card('pog','MVP of the Season','Best Player of the Game')+card('dpog','Defensive Player of the Season','Defensive Player of the Game')}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-mv]');if(!b||prop||b.disabled)return;e.stopPropagation();
+  const gi=+b.dataset.mv,g=st.games[gi],dir=+b.dataset.dir,L=dayGames(st,g.d),k=L.indexOf(g),o=L[k+dir];if(!o)return;
+  snapshot();const oi=st.games.indexOf(o);st.games[gi]=o;st.games[oi]=g;L.forEach(x=>x.pin=true);
+  changed(`${st.teams[g.a]} vs ${st.teams[g.b]} is now the ${ord[k+dir]} game on ${fmt(st.days[g.d].date)}. This Friday's matchups are now fixed.`)},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-pub]');if(!b||prop)return;const d=st.days[+b.dataset.pub];snapshot();d.pub=!d.pub;if(!d.pub)delete d.pub;changed(d.pub?`Matchups for ${fmt(d.date)} are now shown to fans.`:`Matchups for ${fmt(d.date)} are hidden from fans again.`)});
 function drawStrip(){$('strip').innerHTML=st.teams.map((t,i)=>[t,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([t,i])=>`<button data-tm="${i}" title="${esc(t)}" aria-label="${esc(t)} team page"${String(i)===$('hl').value?' aria-current="true"':''}>${lg(i)}<span>${esc(t)}</span></button>`).join('')}
 function drawTeams(T){
   const all=st.teams.every((t,i)=>!R_(i).players.length||openT.has(i));
@@ -648,6 +655,7 @@ function pogRow(g,gi,E){if(!scored(g))return'';
   if(!E||gi<0)return AW_.map(([f,l])=>awLine(g,f,l)).join('');
   const names=[...new Set([g.a,g.b].flatMap(t=>R_(t).players.map(p=>bareN(p.n))))];
   return `<datalist id="pgl${gi}">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+AW_.map(([f,l])=>`<div class="pog ed2"><label for="${f}${gi}">${l}</label><input id="${f}${gi}" list="pgl${gi}" data-pf="${gi}:${f}" maxlength="60" autocomplete="off" placeholder="Player name" value="${esc(g[f]||'')}"><input aria-label="${l} stats" data-pf="${gi}:${f}T" maxlength="80" autocomplete="off" placeholder="Stats, e.g. #5 · 15 PTS, 3 AST, 3 REB" value="${esc(g[f+'T']||'')}"></div>`).join('')}
+const mvB=(g,gi,k)=>{if(k<0||g.d<0||past(g.d)||scored(g))return'';const n=dayGames(st,g.d).length;return n<2?'':`<span class="mv"><button data-mv="${gi}" data-dir="-1" aria-label="Move earlier" title="Move earlier"${k===0?' disabled':''}>▲</button><button data-mv="${gi}" data-dir="1" aria-label="Move later" title="Move later"${k===n-1?' disabled':''}>▼</button></span>`};
 function gameRow(g,gi,k,hl,was){
   const E=isEdit();
   const wk=key(g.a,g.b),wd=was&&wk in was?was[wk]:undefined;
@@ -658,7 +666,7 @@ function gameRow(g,gi,k,hl,was){
   const t=k>=0?slotTime(k):'',o=k>=0?(ord[k]||k+1)+' game':'';
   const sl=k<0?'<b>—</b>':scored(g)||!t?`<b>${o}</b>`:`<b>${t}</b><span class="tag">${o}</span>`;
   const sc=(s,ti)=>E?`<input inputmode="numeric" aria-label="Score ${esc(st.teams[ti])}" data-s="${s}" data-i="${gi}" value="${has(g[s])?esc(g[s]):''}">`:`<span class="sc">${has(g[s])?esc(g[s]):''}</span>`;
-  return `<div class="${cls}"><span class="sl">${sl}${E?`<span class="tag">${tag}</span>`:''}${wl}</span><span class="t${w==='a'?' w':''}">${lg(g.a)}${esc(st.teams[g.a])}</span>${sc('sa',g.a)}<span class="vs">${scored(g)&&!E?'–':'vs'}</span>${sc('sb',g.b)}<span class="t${w==='b'?' w':''}">${lg(g.b)}${esc(st.teams[g.b])}</span><span class="ed">${E&&!past(g.d)?`<button data-e="${gi}">Change</button>`:''}</span>${pogRow(g,gi,E)}</div>`;
+  return `<div class="${cls}"><span class="sl">${sl}${E?`<span class="tag">${tag}</span>`:''}${wl}</span><span class="t${w==='a'?' w':''}">${lg(g.a)}${esc(st.teams[g.a])}</span>${sc('sa',g.a)}<span class="vs">${scored(g)&&!E?'–':'vs'}</span>${sc('sb',g.b)}<span class="t${w==='b'?' w':''}">${lg(g.b)}${esc(st.teams[g.b])}</span><span class="ed">${E?mvB(g,gi,k):''}${E&&!past(g.d)?`<button data-e="${gi}">Change</button>`:''}</span>${pogRow(g,gi,E)}</div>`;
 }
 function render(){
   const real=st;let was={};
