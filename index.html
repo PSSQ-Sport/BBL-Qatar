@@ -179,6 +179,9 @@ html{scroll-padding-top:60px}
 .pog span,.pog label{color:var(--or);font-weight:600;font-size:12px}
 .pog b{font-weight:600}
 .g .pog input{flex:1 1 180px;width:auto;text-align:left;padding:0 10px;background:var(--bg)}
+.pog.show{background:var(--orl);border-left:4px solid var(--or);border-radius:6px;padding:6px 10px;margin-top:4px}
+.pog.show b{font-size:15px}
+.pog .tba,.npog .tba{color:var(--mut);font-style:italic;font-weight:500}
 .npog{grid-column:1/-1;font-size:13px;color:var(--mut)}.npog b{color:var(--ink);font-weight:600}
 .tl{width:22px;height:22px;border-radius:6px;object-fit:cover;flex:none;vertical-align:middle;background:#fff}
 .g .t .tl{display:block;width:34px;height:34px;margin:0 auto 4px;border-radius:8px}
@@ -503,7 +506,7 @@ function drawNext(){
   let last=-1;for(let i=(nx<0?st.days.length:nx)-1;i>=0;i--)if(st.games.some(g=>g.d===i&&scored(g))){last=i;break}
   const isH=g=>hl!==''&&(g.a==hl||g.b==hl);
   const row=(g,k,res)=>{const t=slotTime(k),done=scored(g),w=done?(+g.sa>+g.sb?'a':+g.sb>+g.sa?'b':''):'';
-    return `<div class="ng${isH(g)?' hl':''}"><span class="nt"><b>${res?(ord[k]||k+1)+' game':t||'Time TBA'}</b>${res||!t?'':(ord[k]||k+1)+' game'}</span><span class="t a${w==='a'?' w':''}">${lg(g.a)}<span>${esc(st.teams[g.a])}</span></span><span class="vs">${done?esc(g.sa)+' – '+esc(g.sb):'vs'}</span><span class="t b${w==='b'?' w':''}"><span>${esc(st.teams[g.b])}</span>${lg(g.b)}</span>${res&&g.pog?`<span class="npog">Player of the Game: <b>${esc(g.pog)}</b></span>`:''}</div>`};
+    return `<div class="ng${isH(g)?' hl':''}"><span class="nt"><b>${res?(ord[k]||k+1)+' game':t||'Time TBA'}</b>${res||!t?'':(ord[k]||k+1)+' game'}</span><span class="t a${w==='a'?' w':''}">${lg(g.a)}<span>${esc(st.teams[g.a])}</span></span><span class="vs">${done?esc(g.sa)+' – '+esc(g.sb):'vs'}</span><span class="t b${w==='b'?' w':''}"><span>${esc(st.teams[g.b])}</span>${lg(g.b)}</span>${res?`<span class="npog">Player of the Game: <b${g.pog?'':' class="tba"'}>${g.pog?esc(g.pog):'To be announced'}</b></span>`:''}</div>`};
   let h='';
   if(nx>=0){const d=st.days[nx],gs=dayGames(st,nx),play=new Set();gs.forEach(g=>{play.add(g.a);play.add(g.b)});
     const aw=(st.away||{})[d.date]||[],rest=st.teams.filter((t,k)=>!play.has(k)&&!aw.includes(k));
@@ -596,8 +599,8 @@ function drawPO(T){
 }
 
 const bareN=n=>n.replace(/\s*\(B\)\s*$/i,'').trim();
-function pogRow(g,gi,E){if(!scored(g)||gi<0)return g.pog?`<div class="pog"><span>Player of the Game</span> <b>${esc(g.pog)}</b></div>`:'';
-  if(!E)return g.pog?`<div class="pog"><span>Player of the Game</span> <b>${esc(g.pog)}</b></div>`:'';
+function pogRow(g,gi,E){if(!scored(g))return'';
+  if(!E||gi<0)return `<div class="pog show"><span>Player of the Game</span><b${g.pog?'':' class="tba"'}>${g.pog?esc(g.pog):'To be announced'}</b></div>`;
   const names=[...new Set([g.a,g.b].flatMap(t=>R_(t).players.map(p=>bareN(p.n))))];
   return `<div class="pog"><label for="pog${gi}">Player of the Game</label><input id="pog${gi}" list="pgl${gi}" data-pog="${gi}" maxlength="60" autocomplete="off" placeholder="Type or pick a player" value="${esc(g.pog||'')}"><datalist id="pgl${gi}">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>`}
 function gameRow(g,gi,k,hl,was){
