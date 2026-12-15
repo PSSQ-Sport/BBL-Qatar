@@ -139,6 +139,20 @@ html{scroll-padding-top:60px}
 .rb.pc{background:light-dark(#e4f2e7,#16391f);color:light-dark(#0b5d2a,#cfe6d5);border-color:light-dark(#0b5d2a,#5f8f6c)}
 .tbd{margin:0;padding:10px 14px;color:var(--mut);font-style:italic}
 .rbtn{margin:6px 14px 8px}
+.race{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:8px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rc h3{margin:0;background:var(--navy);color:#fff;padding:12px 16px;font-size:24px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.rc h3 small{font:500 13px Inter,sans-serif;color:#ffd34d}
+.rc ol{list-style:none;margin:0;padding:0}
+.rc li{display:grid;grid-template-columns:2em 40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+.rc li:first-child{border-top:0;background:var(--orl)}
+.rc .rk{font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--or);text-align:center}
+.rc .tl{width:40px;height:40px;border-radius:10px}
+.rc .nm b{display:block;font-size:16px}
+.rc .nm small,.rc .ct small{display:block;font-size:12px;color:var(--mut)}
+.rc .ct{text-align:right}.rc .ct b{font:700 24px/1 "Barlow Condensed",sans-serif}
+.rc .crit{margin:0;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+.rh{font-size:24px;margin:22px 0 10px}
 .bk{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:0 28px;align-items:center;margin-top:8px}
 .rd{display:flex;flex-direction:column;justify-content:center}
 .rd h4{margin:0 0 10px;font:700 18px "Barlow Condensed",sans-serif;text-align:center;color:var(--ink)}
@@ -318,6 +332,8 @@ tr.me td{background:var(--orl)}
 <section class="view" id="v-results" aria-labelledby="t-results">
 <h2>Match results</h2>
 <p class="sub" id="rsub" data-dyn=""></p>
+<div id="race" class="race" data-dyn=""></div>
+<h3 class="rh">All results</h3>
 <div class="grid" id="res" data-dyn=""></div>
 </section>
 <section class="view" id="v-teams" aria-labelledby="t-teams">
@@ -563,6 +579,18 @@ function roster(i,fold){const r=R_(i),E=isEdit(),open=!fold||openT.has(i);
   const pl=r.players.length?'<ol class="pl">'+r.players.map(p=>{const b=/\s*\(B\)\s*$/i.test(p.n),nm=p.n.replace(/\s*\(B\)\s*$/i,''),ot=dupOf(i,nm);return `<li${ot.length?' class="dup"':''}>${p.no?`<span class="no">${esc(p.no)}</span>`:''}<span>${esc(nm)}${b?' <b class="rb" title="Rated B player">Rated B</b>':''}${ot.length?`<small class="also">Also plays for ${esc(ot.join(', '))}</small>`:''}</span></li>`}).join('')+'</ol>':`<p class="tbd">${E?'No players yet.':'Players to be announced.'}</p>`;
   const tg=fold&&r.players.length?`<button class="ptog" data-pt="${i}" aria-expanded="${open}">${open?'Hide players':'Show players ('+r.players.length+')'}</button>`:'';
   return `<p class="coach"><span>Coach</span>${r.coach?esc(r.coach):'<i>To be announced</i>'}${r.coach&&r.pc?' <b class="rb pc">Playing coach</b>':''}</p>${open?pl:''}${tg}${E?`<button class="rbtn" data-ro="${i}">Edit roster</button>`:''}`}
+/* Season award races */
+const tok=n=>bareN(n).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+const sameP=(x,y)=>{const a=tok(x),b=tok(y);if(!a.length||!b.length)return false;if(a.join(' ')===b.join(' '))return true;const[s1,l1]=a.length<=b.length?[a,b]:[b,a];return s1.length>=2&&s1.every(w=>l1.includes(w))};
+function teamOf(g,n){return [g.a,g.b].find(t=>R_(t).players.some(p=>sameP(p.n,n))||(R_(t).coach&&sameP(R_(t).coach,n)))}
+const statSum=x=>{let t=0,pts=0;(x||'').replace(/(\d+)\s*(PTS|AST|REB|STL|BLK)/gi,(m,v,k)=>{t+=+v;if(/pts/i.test(k))pts+=+v});return{t,pts}};
+function race(T,f){const top=T.slice(0,3).map(r=>r.i),rk=i=>T.findIndex(r=>r.i===i)+1,P={};
+  st.games.forEach(g=>{if(!scored(g)||!g[f])return;const t=teamOf(g,g[f]);if(t===undefined)return;const k=t+'|'+tok(g[f]).join(' ');
+    const e=P[k]||(P[k]={n:g[f],t,c:0,s:0,pts:0});e.c++;const ss=statSum(g[f+'T']);e.s+=ss.t;e.pts+=ss.pts;if(g[f].length>e.n.length)e.n=g[f]});
+  return Object.values(P).filter(e=>top.includes(e.t)).sort((x,y)=>y.c-x.c||y.s-x.s||rk(x.t)-rk(y.t)||x.n.localeCompare(y.n)).slice(0,3).map(e=>({...e,rank:rk(e.t)}))}
+function drawRace(T){const ord_=['1st','2nd','3rd'];
+  const card=(f,title,aw)=>{const L=race(T,f);return `<section class="rc"><h3>${title}<small>Top 3 candidates</small></h3>${L.length?'<ol>'+L.map((e,k)=>`<li><span class="rk">${k+1}</span>${lg(e.t)}<span class="nm"><b>${esc(e.n)}</b><small>${esc(st.teams[e.t])} · ${ord_[e.rank-1]||e.rank+'th'} in standings</small></span><span class="ct"><b>${e.c}×</b><small>${e.s?e.s+' stats':''}</small></span></li>`).join('')+'</ol>':'<p class="tbd">No candidates yet.</p>'}<p class="crit">Criteria: the player’s team is in the top 3 of the standings, and he has the most ${aw} awards. If tied: more total stats (PTS + REB + AST + STL + BLK) in award games, then the higher-ranked team.</p></section>`};
+  return card('pog','MVP of the Season','Best Player of the Game')+card('dpog','Defensive Player of the Season','Defensive Player of the Game')}
 function drawStrip(){$('strip').innerHTML=st.teams.map((t,i)=>[t,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([t,i])=>`<button data-tm="${i}" title="${esc(t)}" aria-label="${esc(t)} team page"${String(i)===$('hl').value?' aria-current="true"':''}>${lg(i)}<span>${esc(t)}</span></button>`).join('')}
 function drawTeams(T){
   const all=st.teams.every((t,i)=>!R_(i).players.length||openT.has(i));
@@ -659,7 +687,7 @@ function draw(was){
   $('days').innerHTML=idx.map(i=>dayCard(i,hl,was,E,nx)).join('');
   const rd=idx.filter(i=>st.games.some(g=>g.d===i&&scored(g))).reverse(),nres=st.games.filter(scored).length;
   $('rsub').textContent=nres?`${nres} of ${st.games.length} games played. Newest first.`:'';
-  $('res').innerHTML=rd.length?rd.map(i=>dayCard(i,hl,was,E,nx,true)).join(''):'<p class="note">No results yet. Scores appear here after each Friday.</p>';
+  $('race').innerHTML=drawRace(T);$('res').innerHTML=rd.length?rd.map(i=>dayCard(i,hl,was,E,nx,true)).join(''):'<p class="note">No results yet. Scores appear here after each Friday.</p>';
   $('nres').textContent=nres?String(nres):'';
   const un=st.games.map((g,gi)=>[g,gi]).filter(([g])=>g.d<0);
   $('uns').innerHTML=un.length?`<h2>Not yet scheduled (${un.length})</h2><p class="note">There aren't enough game slots left.${E?' Add a Friday or raise the number of games on a Friday and these will be placed automatically.':' The organizers will add dates for these games.'}</p><div class="day">${un.map(([g,gi])=>gameRow(g,gi,-1,hl,was)).join('')}</div>`:'';
