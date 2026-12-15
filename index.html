@@ -576,7 +576,8 @@ function poDates(){const last=st.days[st.days.length-1].date,d1=st.po.d1||addD(l
 /* 8-team bracket: 0 1v8, 1 4v5 (left) · 2 3v6, 3 2v7 (right) · 4,5 semifinals · 6 final */
 function bracket(T){const G=st.po.g,s=T.slice(0,8).map((r,k)=>({...r,seed:k+1})),[d1,d2,d3]=poDates();
   const win=(j,A,B)=>{const g=G[j];if(!A||!B||!scored(g)||+g.sa===+g.sb)return null;return +g.sa>+g.sb?A:B};
-  const M=[[s[0],s[7]],[s[3],s[4]],[s[2],s[5]],[s[1],s[6]]].map(([A,B],j)=>({j,A,B,date:d1,k:j,name:'Quarterfinal '+(j+1)}));
+  const done=st.games.length>0&&st.games.every(scored);
+  const M=[[0,7],[3,4],[2,5],[1,6]].map(([x,y],j)=>({j,A:done?s[x]:null,B:done?s[y]:null,la:'Top '+(x+1),lb:'Top '+(y+1),date:d1,k:j,name:'Quarterfinal '+(j+1)}));
   M.forEach(m=>m.W=win(m.j,m.A,m.B));
   [[0,1],[2,3]].forEach(([x,y],q)=>{const m={j:4+q,A:M[x].W,B:M[y].W,la:'Winner of QF'+(x+1),lb:'Winner of QF'+(y+1),date:d2,k:q,name:'Semifinal '+(q+1)};m.W=win(m.j,m.A,m.B);M.push(m)});
   const f={j:6,A:M[4].W,B:M[5].W,la:'Winner of SF1',lb:'Winner of SF2',date:d3,k:0,name:'Final'};f.W=win(6,f.A,f.B);M.push(f);return M}
@@ -588,7 +589,7 @@ function drawPO(T){
     return `<div class="bxr${m.W&&X&&m.W.i===X.i?' w':''}"><span class="sd">${X?X.seed:''}</span>${X?lg(X.i):''}<span class="nm${X?'':' tbd'}" title="${X?esc(X.t):''}">${X?esc(X.t):esc(label)}</span>${sc}</div>`};
   const box=j=>{const m=M[j],t=slotTime(m.k);return `<div class="bx${j===6?' fx':''}" aria-label="${m.name}"><div class="bxh">${m.name}<small>${j===6?esc(fmt(m.date))+(t?' · '+esc(t):''):t?esc(t):''}</small></div>${side(m,m.A,'sa',m.la)}${side(m,m.B,'sb',m.lb)}</div>`};
   const rd=(t,d)=>`<h4>${t}<small>${esc(fmt(d))}</small></h4>`,ch=M[6].W,lo=document.querySelector('.logo');
-  $('po').innerHTML=`<h2>Playoffs</h2><p class="sub">${done?'Final seeding from the standings.':'If the season ended today. Seeds update as results come in.'} All 8 teams qualify: 1st plays 8th, 2nd plays 7th, 3rd plays 6th and 4th plays 5th. The winners meet in the semifinals, and the two semifinal winners play the Final.${st.venue?' At '+esc(st.venue)+'.':''}</p>
+  $('po').innerHTML=`<h2>Playoffs</h2><p class="sub">${done?'Final seeding from the standings.':'Teams will be placed in the bracket when all regular-season games are finished.'} All 8 teams qualify: 1st plays 8th, 2nd plays 7th, 3rd plays 6th and 4th plays 5th. The winners meet in the semifinals, and the two semifinal winners play the Final.${st.venue?' At '+esc(st.venue)+'.':''}</p>
    <div class="bk">
     <div class="rd qfl">${rd('Quarterfinals',M[0].date)}<div class="pair">${box(0)}${box(1)}</div></div>
     <div class="rd sfl">${rd('Semifinals',M[4].date)}<div class="one">${box(4)}</div></div>
