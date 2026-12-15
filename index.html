@@ -140,6 +140,8 @@ html{scroll-padding-top:60px}
 .tbd{margin:0;padding:10px 14px;color:var(--mut);font-style:italic}
 .rbtn{margin:6px 14px 8px}
 .mv{display:inline-flex;gap:3px;margin-right:4px;vertical-align:middle}.mv button{min-width:30px;min-height:30px;padding:0 6px;font-size:12px;line-height:1}.mv button:disabled{opacity:.35}.ng>.mv{grid-column:1/-1;justify-self:start;margin:0 0 2px}.ng .mv button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px}
+.vnl{flex-basis:100%;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:3px;margin-top:6px;font-size:12px;font-weight:600}.vnl input{min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.2);font:inherit;font-weight:400;font-size:14px;color:#123;background:#fff;max-width:420px}
+.dh .vnl{color:inherit}
 .pubb{flex-basis:100%;margin-top:6px;min-height:36px;background:var(--or);border-color:var(--or);color:#fff;font-weight:600;font-size:13px;justify-self:start;width:max-content}
 .race{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:8px}
 .rc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -419,6 +421,8 @@ const tf=s=>{if(!s||!/^\d{1,2}:\d{2}/.test(s))return'';const[h,m]=s.split(':').m
 const slotTime=k=>tf(st.times[k]);
 const until=ds=>{const p=ds.split('-').map(Number);const n=Math.round((new Date(p[0],p[1]-1,p[2])-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);return n<=0?'Today':n===1?'Tomorrow':'In '+n+' days'};
 function say(t,err){$('msg').innerHTML=t?'<div class="msg'+(err?' err':'')+'">'+esc(t)+'</div>':''}
+const vn=i=>(st.days[i]&&st.days[i].venue)||st.venue||'';
+const vnIn=i=>`<label class="vnl">Venue for this Friday<input data-vn="${i}" maxlength="80" autocomplete="off" placeholder="${esc(st.venue||'Venue')}" value="${esc(st.days[i].venue||'')}"></label>`;
 const dayGames=(v,i)=>v.games.filter(g=>g.d===i);
 const slotOf=(v,g)=>dayGames(v,g.d).indexOf(g);
 
@@ -542,10 +546,10 @@ function drawNext(){
   const row=(g,k,res)=>{const t=slotTime(k),done=scored(g),w=done?(+g.sa>+g.sb?'a':+g.sb>+g.sa?'b':''):'';
     return `<div class="ng${isH(g)?' hl':''}">${!res&&isEdit()?mvB(g,st.games.indexOf(g),k):''}<span class="nt"><b>${res||!t?(ord[k]||k+1)+' game':t}</b>${res?'':t?(ord[k]||k+1)+' game':'Time TBA'}</span><span class="t a${w==='a'?' w':''}">${lg(g.a)}<span>${esc(st.teams[g.a])}</span></span><span class="vs">${done?esc(g.sa)+' – '+esc(g.sb):'vs'}</span><span class="t b${w==='b'?' w':''}"><span>${esc(st.teams[g.b])}</span>${lg(g.b)}</span>${res?AW_.map(([f,l])=>`<span class="npog">${l}: ${ph(g[f],'phs')}<b${g[f]?'':' class="tba"'}>${g[f]?esc(g[f]):'To be announced'}</b>${g[f+'T']?' <i>'+esc(g[f+'T'])+'</i>':''}</span>`).join(''):''}</div>`};
   let h='';
-  if(nx>=0&&!isEdit()&&!st.days[nx].pub){const d=st.days[nx];h+=`<section class="nxm" aria-label="Next game day"><div class="nxh"><span>${until(d.date)}</span><b>Next game day · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${st.venue?' · '+esc(st.venue):''}</small></div><p class="nr">Matchups will be announced by the organizers.</p></section>`}
+  if(nx>=0&&!isEdit()&&!st.days[nx].pub){const d=st.days[nx];h+=`<section class="nxm" aria-label="Next game day"><div class="nxh"><span>${until(d.date)}</span><b>Next game day · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${vn(nx)?' · '+esc(vn(nx)):''}</small></div><p class="nr">Matchups will be announced by the organizers.</p></section>`}
   else if(nx>=0){const d=st.days[nx],gs=dayGames(st,nx),play=new Set();gs.forEach(g=>{play.add(g.a);play.add(g.b)});
     const aw=(st.away||{})[d.date]||[],rest=st.teams.filter((t,k)=>!play.has(k)&&!aw.includes(k));
-    h+=`<section class="nxm" aria-label="Next games"><div class="nxh"><span>${until(d.date)}</span><b>Upcoming games · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${st.venue?' · '+esc(st.venue):''}</small>${isEdit()?`<button class="pubb" data-pub="${nx}">${d.pub?'Shown to fans · Hide':'Hidden from fans · Announce'}</button>`:''}</div>`+
+    h+=`<section class="nxm" aria-label="Next games"><div class="nxh"><span>${until(d.date)}</span><b>Upcoming games · ${esc(fmt(d.date,true))}</b><small>Day ${nx+1} of ${st.days.length}${vn(nx)?' · '+esc(vn(nx)):''}</small>${isEdit()?vnIn(nx):''}${isEdit()?`<button class="pubb" data-pub="${nx}">${d.pub?'Shown to fans · Hide':'Hidden from fans · Announce'}</button>`:''}</div>`+
       (gs.length?gs.map((g,k)=>row(g,k)).join(''):'<p class="nr">No games this Friday.</p>')+
       `<p class="nr">${aw.length?'Can’t play: '+esc(aw.map(t=>st.teams[t]).join(', '))+'. ':''}${rest.length?'Resting: '+esc(rest.join(', '))+'.':aw.length?'':'Every team plays.'}</p></section>`;
   }else h+=`<section class="nxm"><div class="nxh"><span>Season</span><b>Regular season finished</b><small>${st.po.on?'See the playoffs below.':'Final standings below.'}</small></div></section>`;
@@ -605,6 +609,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-mv]'
   const gi=+b.dataset.mv,g=st.games[gi],dir=+b.dataset.dir,L=dayGames(st,g.d),k=L.indexOf(g),o=L[k+dir];if(!o)return;
   snapshot();const oi=st.games.indexOf(o);st.games[gi]=o;st.games[oi]=g;L.forEach(x=>x.pin=true);
   changed(`${st.teams[g.a]} vs ${st.teams[g.b]} is now the ${ord[k+dir]} game on ${fmt(st.days[g.d].date)}. This Friday's matchups are now fixed.`)},true);
+document.addEventListener('change',e=>{const x=e.target.closest('input[data-vn]');if(!x||prop)return;const d=st.days[+x.dataset.vn],v=x.value.trim();if((d.venue||'')===v)return;
+  snapshot();if(v&&v!==st.venue)d.venue=v;else delete d.venue;changed(`Venue for ${fmt(d.date)}: ${vn(+x.dataset.vn)||'not set'}.`)});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-pub]');if(!b||prop)return;const d=st.days[+b.dataset.pub];snapshot();d.pub=!d.pub;if(!d.pub)delete d.pub;changed(d.pub?`Matchups for ${fmt(d.date)} are now shown to fans.`:`Matchups for ${fmt(d.date)} are hidden from fans again.`)});
 function drawStrip(){$('strip').innerHTML=st.teams.map((t,i)=>[t,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([t,i])=>`<button data-tm="${i}" title="${esc(t)}" aria-label="${esc(t)} team page"${String(i)===$('hl').value?' aria-current="true"':''}>${lg(i)}<span>${esc(t)}</span></button>`).join('')}
 function drawTeams(T){
@@ -691,8 +697,8 @@ function dayCard(i,hl,was,E,nx,res){
     const rest=st.teams.filter((t,k)=>!play.has(k));
     const opts=[0,1,2,3,4].map(c=>`<option value="${c}"${c===d.cap?' selected':''}>${c} games</option>`).join('');
     const aw=(st.away||{})[d.date]||[];
-    if(res)return `<section class="day past"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${st.venue?' · '+esc(st.venue):''}</small></div>`+gs.map(([g,gi],k)=>scored(g)?gameRow(g,gi,k,hl,was):'').join('')+'</section>';
-    return `<section class="day${past(i)?' past':''}${i===nx?' nx':''}"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${i===nx?' · next up':''}${st.venue?' · '+esc(st.venue):''}</small>${E?`<select aria-label="Games on ${esc(fmt(d.date))}" data-c="${i}"${past(i)?' disabled':''}>${opts}</select>`:''}</div>`+
+    if(res)return `<section class="day past"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${vn(i)?' · '+esc(vn(i)):''}</small></div>`+gs.map(([g,gi],k)=>scored(g)?gameRow(g,gi,k,hl,was):'').join('')+'</section>';
+    return `<section class="day${past(i)?' past':''}${i===nx?' nx':''}"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${i===nx?' · next up':''}${vn(i)?' · '+esc(vn(i)):''}</small>${E?`<select aria-label="Games on ${esc(fmt(d.date))}" data-c="${i}"${past(i)?' disabled':''}>${opts}</select>`:''}${E&&!past(i)?vnIn(i):''}</div>`+
       (gs.length?gs.map(([g,gi],k)=>gameRow(g,gi,k,hl,was)).join(''):'<div class="rest" style="color:var(--mut);background:none">No games this Friday</div>')+
       (E&&!past(i)||aw.length?`<div class="away"><b>Can’t play:</b><span>${aw.length?esc(aw.map(t=>st.teams[t]).join(' • ')):'none'}</span>${E&&!past(i)?`<button data-aw="${i}">Set teams</button>`:''}</div>`:'')+
       `<div class="rest"><b>No game:</b>${rest.length?esc(rest.join(' • ')):'None – all teams play'}</div></section>`;
