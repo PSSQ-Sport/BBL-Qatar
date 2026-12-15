@@ -163,6 +163,12 @@ html{scroll-padding-top:60px}
 .rc .nm small,.rc .ct small{display:block;font-size:12px;color:var(--mut)}
 .rc .ct{text-align:right}.rc .ct b{font:700 24px/1 "Barlow Condensed",sans-serif}
 .rc .crit{display:none}
+.clb{display:flex;justify-content:flex-end;margin:-6px 0 10px}.clb button{min-height:36px;font-size:13px;font-weight:600}
+.ctg{cursor:pointer;position:relative;padding-right:44px!important;user-select:none}
+.ctg::after{content:'';position:absolute;right:16px;top:50%;width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-70%) rotate(45deg);transition:transform .15s;opacity:.9}
+.cbx.cl .ctg::after{transform:translateY(-50%) rotate(-45deg)}
+.cbx.cl>:not(.ctg){display:none!important}
+.ctg:focus-visible{outline:3px solid #ffd34d;outline-offset:-3px}
 .rh{font-size:24px;margin:22px 0 10px}
 .bk{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:0 28px;align-items:center;margin-top:8px}
 .rd{display:flex;flex-direction:column;justify-content:center}
@@ -349,6 +355,7 @@ tr.me td{background:var(--orl)}
 <section class="view" id="v-results" aria-labelledby="t-results">
 <h2>Match results</h2>
 <p class="sub" id="rsub" data-dyn=""></p>
+<div class="clb"><button type="button" id="clall">Hide all</button></div>
 <div id="race" class="race" data-dyn=""></div>
 <h3 class="rh">All results</h3>
 <div class="grid" id="res" data-dyn=""></div>
@@ -414,6 +421,12 @@ const fill=s=>{s.rosters=Array.isArray(s.rosters)?s.rosters:[];s.times=Array.isA
 fill(st);if(!Array.isArray(st.po.g)||st.po.g.length<7)st.po.g=Array.from({length:7},()=>({sa:null,sb:null}));
 const hist=[];let prop=null,propText='',propErr=false;let art=null,canSave=false,timer=null,moved=new Set(),editing=-1;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const CL=new Set((()=>{try{return JSON.parse(LS.get('bbl-cl')||'[]')}catch(e){return[]}})());
+const clSync=()=>{LS.set('bbl-cl',JSON.stringify([...CL]));const all=[...document.querySelectorAll('#v-results .cbx')];const b=document.getElementById('clall');if(b){b.textContent=all.length&&all.every(x=>x.classList.contains('cl'))?'Show all':'Hide all';b.hidden=!all.length}};
+const clSet=(x,c)=>{x.classList.toggle('cl',c);const h=x.querySelector('.ctg');if(h)h.setAttribute('aria-expanded',String(!c));if(c)CL.add(x.dataset.ck);else CL.delete(x.dataset.ck)};
+document.addEventListener('click',e=>{if(e.target.closest('#clall')){const all=[...document.querySelectorAll('#v-results .cbx')],c=!all.every(x=>x.classList.contains('cl'));all.forEach(x=>clSet(x,c));clSync();return}
+  const h=e.target.closest('#v-results .ctg');if(!h||e.target.closest('input,select,button:not(.ctg),a'))return;const x=h.closest('.cbx');clSet(x,!x.classList.contains('cl'));clSync()});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('#v-results .ctg')){e.preventDefault();e.target.click()}});
 const N=()=>st.teams.length;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -614,7 +627,7 @@ function race(T,f){const top=T.slice(0,3).map(r=>r.i),rk=i=>T.findIndex(r=>r.i==
     const e=P[k]||(P[k]={n:g[f],t,c:0,s:0,pts:0});e.c++;const ss=statSum(g[f+'T']);e.s+=ss.t;e.pts+=ss.pts;if(g[f].length>e.n.length)e.n=g[f]});
   return Object.values(P).filter(e=>top.includes(e.t)).sort((x,y)=>y.c-x.c||y.s-x.s||rk(x.t)-rk(y.t)||x.n.localeCompare(y.n)).slice(0,3).map(e=>({...e,rank:rk(e.t)}))}
 function drawRace(T){const ord_=['1st','2nd','3rd'];
-  const card=(f,title,aw)=>{const L=race(T,f);return `<section class="rc"><h3>${title}<small>Top 3 candidates</small></h3>${L.length?'<ol>'+L.map((e,k)=>`<li><span class="rk">${k+1}</span>${phU(e.n)?`<span class="pp">${ph(e.n)}${lg(e.t,'pb')}</span>`:lg(e.t)}<span class="nm"><b>${esc(e.n)}</b><small>${esc(st.teams[e.t])} · ${ord_[e.rank-1]||e.rank+'th'} in standings</small></span><span class="ct"><b>${e.c}×</b><small>${e.s?e.s+' stats':''}</small></span></li>`).join('')+'</ol>':'<p class="tbd">No candidates yet.</p>'}<p class="crit">Criteria: the player’s team is in the top 3 of the standings, and he has the most ${aw} awards. If tied: more total stats (PTS + REB + AST + STL + BLK) in award games, then the higher-ranked team.</p></section>`};
+  const card=(f,title,aw)=>{const L=race(T,f),ck='r-'+f,c=CL.has(ck);return `<section class="rc cbx${c?' cl':''}" data-ck="${ck}"><h3 class="ctg" role="button" tabindex="0" aria-expanded="${!c}">${title}<small>Top 3 candidates</small></h3>${L.length?'<ol>'+L.map((e,k)=>`<li><span class="rk">${k+1}</span>${phU(e.n)?`<span class="pp">${ph(e.n)}${lg(e.t,'pb')}</span>`:lg(e.t)}<span class="nm"><b>${esc(e.n)}</b><small>${esc(st.teams[e.t])} · ${ord_[e.rank-1]||e.rank+'th'} in standings</small></span><span class="ct"><b>${e.c}×</b><small>${e.s?e.s+' stats':''}</small></span></li>`).join('')+'</ol>':'<p class="tbd">No candidates yet.</p>'}<p class="crit">Criteria: the player’s team is in the top 3 of the standings, and he has the most ${aw} awards. If tied: more total stats (PTS + REB + AST + STL + BLK) in award games, then the higher-ranked team.</p></section>`};
   return card('pog','MVP of the Season','Best Player of the Game')+card('dpog','Defensive Player of the Season','Defensive Player of the Game')}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-mv]');if(!b||prop||b.disabled)return;e.stopPropagation();
   const gi=+b.dataset.mv,g=st.games[gi],dir=+b.dataset.dir,L=dayGames(st,g.d),k=L.indexOf(g),o=L[k+dir];if(!o)return;
@@ -708,7 +721,7 @@ function dayCard(i,hl,was,E,nx,res){
     const rest=st.teams.filter((t,k)=>!play.has(k));
     const opts=[0,1,2,3,4].map(c=>`<option value="${c}"${c===d.cap?' selected':''}>${c} games</option>`).join('');
     const aw=(st.away||{})[d.date]||[];
-    if(res)return `<section class="day past"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${vn(i)?' · '+esc(vn(i)):''}</small></div>`+gs.map(([g,gi],k)=>scored(g)?gameRow(g,gi,k,hl,was):'').join('')+'</section>';
+    if(res){const ck='d-'+d.date,c=CL.has(ck);return `<section class="day past cbx${c?' cl':''}" data-ck="${ck}"><div class="dh ctg" role="button" tabindex="0" aria-expanded="${!c}">${esc(fmt(d.date))}<small>Day ${i+1}${vn(i)?' · '+esc(vn(i)):''}</small></div>`+gs.map(([g,gi],k)=>scored(g)?gameRow(g,gi,k,hl,was):'').join('')+'</section>'}
     return `<section class="day${past(i)?' past':''}${i===nx?' nx':''}"><div class="dh">${esc(fmt(d.date))}<small>Day ${i+1}${i===nx?' · next up':''}${vn(i)?' · '+esc(vn(i)):''}</small>${E?`<select aria-label="Games on ${esc(fmt(d.date))}" data-c="${i}"${past(i)?' disabled':''}>${opts}</select>`:''}${E&&!past(i)?vnIn(i):''}</div>`+
       (gs.length?gs.map(([g,gi],k)=>gameRow(g,gi,k,hl,was)).join(''):'<div class="rest" style="color:var(--mut);background:none">No games this Friday</div>')+
       (E&&!past(i)||aw.length?`<div class="away"><b>Can’t play:</b><span>${aw.length?esc(aw.map(t=>st.teams[t]).join(' • ')):'none'}</span>${E&&!past(i)?`<button data-aw="${i}">Set teams</button>`:''}</div>`:'')+
@@ -724,7 +737,7 @@ function draw(was){
   $('nres').textContent=nres?String(nres):'';
   const un=st.games.map((g,gi)=>[g,gi]).filter(([g])=>g.d<0);
   $('uns').innerHTML=un.length?`<h2>Not yet scheduled (${un.length})</h2><p class="note">There aren't enough game slots left.${E?' Add a Friday or raise the number of games on a Friday and these will be placed automatically.':' The organizers will add dates for these games.'}</p><div class="day">${un.map(([g,gi])=>gameRow(g,gi,-1,hl,was)).join('')}</div>`:'';
-  standings(T);drawStrip();drawTeams(T);drawHeads(T);drawNext();drawTeam(T);drawPO(T);moved=new Set();
+  standings(T);drawStrip();drawTeams(T);drawHeads(T);drawNext();drawTeam(T);drawPO(T);moved=new Set();clSync();
 }
 
 function snapshot(){hist.push(JSON.stringify(st));if(hist.length>30)hist.shift();$('undo').disabled=false}
