@@ -331,6 +331,24 @@ tr.me td{background:var(--orl)}
   .tg{grid-template-columns:minmax(0,1fr) auto}
   .tg .dt{grid-column:1/-1}.tg .dt b{display:inline;margin-right:6px}
 }
+
+/* Match results: teams and score first, awards smaller */
+#res .g{grid-template-columns:4.6em minmax(0,1fr) 3.8em 1.2em 3.8em minmax(0,1fr) auto;padding:12px 12px 10px}
+#res .g .t{font-size:18px;font-weight:700;line-height:1.2}
+#res .g .t .tl{width:60px;height:60px;border-radius:12px;margin-bottom:6px}
+#res .g .sc{font-size:44px;line-height:1}
+#res .g .t.w{color:var(--ok)}
+#res .g .vs{font-size:20px}
+#res .pog.aw{padding:6px 10px;gap:10px}
+#res .phb .phs{width:42px;height:42px;border-width:2px}
+#res .awt span{font-size:11px}#res .awt b{font-size:14px!important}#res .awt em{font-size:11px}
+@media(max-width:520px){
+  #res .g{grid-template-columns:minmax(0,1fr) 3.1em 1em 3.1em minmax(0,1fr)}
+  #res .g .t{font-size:16px;overflow-wrap:normal;hyphens:auto}
+  #res .g .t .tl{width:54px;height:54px}
+  #res .g .sc{font-size:38px}
+  #res .phb .phs{width:38px;height:38px}
+}
 </style>
 </head>
 <body>
