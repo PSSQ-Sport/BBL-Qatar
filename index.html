@@ -22,16 +22,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body:not(.edit) .org{display:none!important}
 body.edit .fan{display:none!important}
-.top{background:var(--navy);color:#fff;padding:22px max(4vw,16px) 18px}
+.top{background:var(--navy);color:#fff;padding:22px max(16px,4vw,calc((100% - 1248px)/2)) 18px}
 .top h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05}
 .top p{margin:4px 0 0;color:#c9d3e3}
 .ssn{white-space:nowrap;color:#f6a66f}
-.top{display:flex;align-items:center;gap:10px 22px}
+.top{display:flex;align-items:center;justify-content:center;gap:10px 22px}
 .logo{height:clamp(70px,12vw,120px);width:auto;flex:none}
 .top p.com{margin:6px 0 0;color:#c9d3e3;font-size:15px}
 .com b{color:#fff;font-weight:600}
-@media(max-width:520px){.top{flex-direction:column;align-items:flex-start}}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(4vw,16px);background:var(--card);border-bottom:1px solid var(--line)}
+@media(max-width:520px){.ng .t{flex-direction:column;align-items:flex-start;gap:4px;font-size:17px;overflow-wrap:normal;hyphens:auto}.ng .t.b{flex-direction:column-reverse;align-items:flex-end}.nxl .ng .t{font-size:16px}.ng .vs{font-size:16px}.g .t{overflow-wrap:normal;hyphens:auto}.top{flex-direction:column;align-items:center;text-align:center}.top .logo{height:84px}.strip{justify-content:flex-start}.tabs{justify-content:flex-start}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(16px,4vw,calc((100% - 1248px)/2));background:var(--card);border-bottom:1px solid var(--line)}
 .bar select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
 .acts{display:contents}
 #tools{display:none}
@@ -83,7 +83,7 @@ body.proposing .wrap{padding-bottom:45vh}
 .rest b{margin-right:6px}
 h2{font-size:30px;margin:32px 0 10px;line-height:1.1}
 .sub{color:var(--mut);margin:-6px 0 12px;font-size:14px}
-.tabs{display:flex;gap:4px;background:var(--navy);padding:0 max(4vw,16px);overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:6;border-top:1px solid rgba(255,255,255,.12)}
+.tabs{display:flex;gap:4px;background:var(--navy);padding:0 max(16px,4vw,calc((100% - 1248px)/2));justify-content:safe center;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:6;border-top:1px solid rgba(255,255,255,.12)}
 .tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:none;color:#c9d3e3;text-decoration:none;font:600 15px Inter,sans-serif;padding:13px 14px 11px;border-bottom:3px solid transparent;min-height:48px;display:flex;align-items:center;gap:6px}
 .tabs a:hover{color:#fff}
@@ -197,7 +197,7 @@ html{scroll-padding-top:60px}
 .tch .lnk .tl{width:44px;height:44px;border-radius:10px}
 .tmh .tl.big{width:64px;height:64px;border-radius:12px}
 .pr .nm .tl{margin-right:8px}
-.strip{display:flex;gap:10px;background:var(--navy);padding:4px max(4vw,16px) 12px;overflow-x:auto;scrollbar-width:none}
+.strip{display:flex;justify-content:safe center;gap:10px;background:var(--navy);padding:4px max(16px,4vw,calc((100% - 1248px)/2)) 12px;overflow-x:auto;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
 .strip button{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px;min-height:0;width:76px;color:#c9d3e3;font-size:11px;line-height:1.2;text-align:center;border-radius:10px}
 .strip button:hover,.strip button[aria-current]{background:rgba(255,255,255,.1);color:#fff}
@@ -499,13 +499,20 @@ function drawHeads(T){
     H.push(['Standings',`${a.t} ${a.pts>b.pts?'lead':'share the lead in'} the table with ${a.pts} points (${a.w}–${a.l}).`]);
     const ld=Math.max(...sg.map(g=>g.d)),lg=sg.filter(g=>g.d===ld).map(g=>({g,m:Math.abs(+g.sa- +g.sb)})).sort((x,y)=>y.m-x.m)[0];
     if(lg&&lg.m){const g=lg.g,wa=+g.sa>+g.sb,W=st.teams[wa?g.a:g.b],L=st.teams[wa?g.b:g.a];H.push(['Biggest win',`${W} beat ${L} by ${lg.m} points, ${Math.max(+g.sa,+g.sb)}–${Math.min(+g.sa,+g.sb)}, on ${fmt(st.days[ld].date)}.`])}
-    const pg=sg.filter(g=>g.d===ld&&g.pog);if(pg.length)H.push(['Best Player of the Game',pg.map(g=>g.pog).join(', ')+(pg.length>1?' were':' was')+' Best Player of the Game on '+fmt(st.days[ld].date)+'.']);
+    const lgm=sg.filter(g=>g.d===ld),dd=fmt(st.days[ld].date);
+    const who=(g,n)=>{const k=bareN(n).toLowerCase(),t=[g.a,g.b].find(t=>R_(t).players.some(p=>bareN(p.n).toLowerCase()===k));return t!==undefined?' ('+st.teams[t]+')':''};
+    const st_=x=>x?' – '+x.replace(/^#\S+\s*·\s*/,''):'';
+    const aw=f=>lgm.filter(g=>g[f]).map(g=>g[f]+who(g,g[f])+st_(g[f+'T'])).join('\n');
+    if(aw('pog'))H.push(['Best Players · '+dd,aw('pog')]);
+    if(aw('dpog'))H.push(['Defensive Players · '+dd,aw('dpog')]);
+    let hi=null;sg.forEach(g=>['pog','dpog'].forEach(f=>{const m=/(\d+)\s*PTS/i.exec(g[f+'T']||'');if(m&&g[f]&&(!hi||+m[1]>hi.p))hi={p:+m[1],n:g[f]+who(g,g[f]),d:g.d}}));
+    if(hi)H.push(['Season high',`${hi.n} scored ${hi.p} points on ${fmt(st.days[hi.d].date)}.`]);
     const unb=T.filter(r=>r.w>=2&&r.l===0);if(unb.length)H.push(['Unbeaten',`${unb.map(r=>r.t).join(', ')} ${unb.length>1?'are':'is'} still unbeaten.`]);
   }
   const nx=st.days.findIndex((d,i)=>!past(i));
   if(nx>=0){const aw=(st.away||{})[st.days[nx].date]||[];if(aw.length)H.push(['Team news',`${aw.map(t=>st.teams[t]).join(' and ')} can’t play on ${fmt(st.days[nx].date)}.`])}
   else if(st.po.on)H.push(['Playoffs','The regular season is over. See the bracket under Standings & playoffs.']);
-  $('heads').innerHTML=H.length?'<h2>Headlines</h2><div class="hgrid">'+H.map(([k,t])=>`<article class="hd"><span>${esc(k)}</span><p>${esc(t)}</p></article>`).join('')+'</div>':'';
+  $('heads').innerHTML=H.length?'<h2>Headlines</h2><div class="hgrid">'+H.map(([k,t])=>`<article class="hd"><span>${esc(k)}</span><p>${esc(t).replace(/\n/g,'<br>')}</p></article>`).join('')+'</div>':'';
 }
 function drawNext(){
   const hl=$('hl').value,nx=st.days.findIndex((d,i)=>!past(i));
