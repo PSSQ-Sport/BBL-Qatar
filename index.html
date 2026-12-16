@@ -125,6 +125,12 @@ html{scroll-padding-top:60px}
 .hd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .hd span{font:600 12px Inter,sans-serif;color:var(--or)}
 .hd p{margin:2px 0 0;font:600 17px/1.35 Inter,sans-serif}
+.ndq{position:relative;overflow:hidden;background:#8a1538;color:#fff;border-radius:14px;padding:18px 20px 18px 34px;margin-bottom:22px}
+.ndq::before{content:"";position:absolute;left:0;top:0;bottom:0;width:18px;background:#fff;clip-path:polygon(0 0,45% 0,100% 5.56%,45% 11.11%,100% 16.67%,45% 22.22%,100% 27.78%,45% 33.33%,100% 38.89%,45% 44.44%,100% 50.0%,45% 55.56%,100% 61.11%,45% 66.67%,100% 72.22%,45% 77.78%,100% 83.33%,45% 88.89%,100% 94.44%,45% 100.0%,0 100%)}
+.ndq span{font:600 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
+.ndq h2{margin:4px 0 8px;color:#fff;font-size:24px}
+.ndq p{margin:0 0 8px;font:500 16px/1.5 Inter,sans-serif}
+.ndq .ar{font-size:19px;font-weight:600;margin:10px 0 0}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
 .tc{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding-bottom:6px}
 .tch{background:var(--navy);padding:10px 14px}
@@ -604,8 +610,12 @@ function drawHeads(T){
   const nx=st.days.findIndex((d,i)=>!past(i));
   if(nx>=0){const aw=isEdit()?((st.away||{})[st.days[nx].date]||[]):[];if(aw.length)H.push(['Team news',`${aw.map(t=>st.teams[t]).join(' and ')} can’t play on ${fmt(st.days[nx].date)}.`])}
   else if(st.po.on)H.push(['Playoffs','The regular season is over. See the bracket under Standings & playoffs.']);
-  $('heads').innerHTML=H.length?'<h2>Headlines</h2><div class="hgrid">'+H.map(([k,t])=>`<article class="hd"><span>${esc(k)}</span><p>${esc(t).replace(/\n/g,'<br>')}</p></article>`).join('')+'</div>':'';
+  ndT=T;$('heads').innerHTML=ndNews()+(H.length?'<h2>Headlines</h2><div class="hgrid">'+H.map(([k,t])=>`<article class="hd"><span>${esc(k)}</span><p>${esc(t).replace(/\n/g,'<br>')}</p></article>`).join('')+'</div>':'');
 }
+/* Qatar National Day news: shown on Qatar time from 18 Dec 2026 to 31 Dec 2026 */
+const qaDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Qatar',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function ndNews(){const d=qaDay();if(d<'2026-12-18'||d>'2026-12-31')return '';return `<article class="ndq" aria-label="Qatar National Day"><span>News · ${d==='2026-12-18'?'Today':'Friday 18 December 2026'}</span><h2>Happy Qatar National Day!</h2><p>On 18 December, BBL Qatar joins the whole nation in celebrating Qatar National Day. We warmly congratulate His Highness the Amir, the people of Qatar and everyone who calls this country home.</p><p>Thank you to our teams, players, coaches and fans for being part of this celebration on and off the court. Wishing Qatar continued pride, unity and success.</p><p class="ar" dir="rtl" lang="ar">كل عام وقطر بخير · اليوم الوطني لدولة قطر</p></article>`}
+let ndT=null;{const ms=Date.parse('2026-12-18T00:00:05+03:00')-Date.now();if(ms>0&&ms<2147483647)setTimeout(()=>{if(ndT)drawHeads(ndT)},ms)}
 function drawNext(){
   const hl=$('hl').value,nx=st.days.findIndex((d,i)=>!past(i));
   let last=-1;for(let i=(nx<0?st.days.length:nx)-1;i>=0;i--)if(st.games.some(g=>g.d===i&&scored(g))){last=i;break}
