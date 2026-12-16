@@ -386,6 +386,10 @@ tr.me td{background:var(--orl)}
   .pt{grid-column:1/-1}.pk{grid-column:1}.pa{grid-column:1}.pv{font-size:24px}
   .pay{padding:8px 12px 12px}
 }
+/* HEADER AS QATAR FLAG: logos on a white band, 9-point serrated edge, maroon below */
+.top{--lh:clamp(70px,12vw,120px);--zz:clamp(24px,4vw,40px);--wb:calc(22px + var(--lh) + 14px);grid-template-columns:1fr 1fr!important;grid-template-areas:"l r" "t t"!important;gap:calc(var(--zz) + 22px) 16px!important;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 100' preserveAspectRatio='none'><rect width='900' height='100' fill='%238a1538'/><polygon fill='%23fff' points='0,0 50,100 100,0 150,100 200,0 250,100 300,0 350,100 400,0 450,100 500,0 550,100 600,0 650,100 700,0 750,100 800,0 850,100 900,0'/></svg>") 0 var(--wb)/100% var(--zz) no-repeat,linear-gradient(#fff var(--wb),#8a1538 var(--wb))!important}
+.top .bbl{justify-self:start!important;align-self:start;height:var(--lh)!important}.top .pmf{justify-self:end!important;align-self:start;height:var(--lh)!important}
+.top .htx{justify-self:center}
 </style>
 </head>
 <body>
