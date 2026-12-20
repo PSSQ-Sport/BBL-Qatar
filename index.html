@@ -18,11 +18,6 @@
 :root{color-scheme:light dark;--bg:light-dark(#e4f1e7,#08170e);--card:light-dark(#fff,#10261a);--ink:light-dark(#0f2117,#e7f1ea);--mut:light-dark(#56685c,#9db8a5);--line:light-dark(#d7e5db,#234a31);--navy:#0b5d2a;--or:#e8702a;--orl:light-dark(#fff1e6,#3a2617);--rest:light-dark(#fff5f5,#2a1618);--red:light-dark(#b42318,#ff8a80);--ok:light-dark(#1d7a46,#6fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-/* text that sits straight on the flag gets a card-coloured chip so it stays readable on white and maroon */
-:is(.view,.heads,.payw,.view div:not([class]))>:is(h2,p.sub),.wrap>.note,h3.rh,.rd>h4,.rd>.ft{background:var(--card);width:fit-content;max-width:100%;padding:4px 12px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-/* QATAR FLAG BACKGROUND: white top, maroon bottom, 9-point serrated edge */
-html{background:#8a1538}html body{background:transparent}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;--zz:clamp(26px,5vw,64px);background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 100' preserveAspectRatio='none'><rect width='900' height='100' fill='%238a1538'/><polygon fill='%23fff' points='0,0 50,100 100,0 150,100 200,0 250,100 300,0 350,100 400,0 450,100 500,0 550,100 600,0 650,100 700,0 750,100 800,0 850,100 900,0'/></svg>") 0 50%/100% var(--zz) no-repeat,linear-gradient(#fff calc(50% - var(--zz)/2),#8a1538 calc(50% - var(--zz)/2))}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.dh{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:.01em}
 button,select,input{font:inherit;color:inherit}
