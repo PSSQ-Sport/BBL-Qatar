@@ -406,6 +406,7 @@ tr.me td{background:var(--orl)}
 <p class="sub">Every Friday of the season. Played Fridays are grey, the next one has an orange frame.</p>
 <div class="grid" id="days" data-dyn=""></div>
 <div id="uns" data-dyn=""></div>
+<div id="byes" data-dyn=""></div>
 </section>
 <section class="view" id="v-results" aria-labelledby="t-results">
 <h2>Match results</h2>
@@ -803,6 +804,16 @@ function dayCard(i,hl,was,E,nx,res){
       (E&&!past(i)||aw.length?`<div class="away"><b>Can’t play:</b><span>${aw.length?esc(aw.map(t=>st.teams[t]).join(' • ')):'none'}</span>${E&&!past(i)?`<button data-aw="${i}">Set teams</button>`:''}</div>`:'')+
       `<div class="rest"><b>No game:</b>${rest.length?esc(rest.join(' • ')):'None – all teams play'}</div></section>`;
 }
+function drawByes(){
+  if(!isEdit()){$('byes').innerHTML='';return}
+  const hl=$('hl').value,gd=st.days.map((d,i)=>i).filter(i=>st.games.some(g=>g.d===i));
+  const rows=st.teams.map((t,i)=>{const off=gd.filter(k=>!st.games.some(g=>g.d===k&&(g.a===i||g.b===i)));
+    const cp=off.filter(k=>((st.away||{})[st.days[k].date]||[]).includes(i));
+    return {i,t,done:off.filter(k=>past(k)).length,left:off.filter(k=>!past(k)).length,n:off.length,cp:cp.length,
+      dates:off.map(k=>esc(fmt(st.days[k].date).replace(/^\w+, /,''))+(cp.includes(k)?' (can’t play)':'')+(past(k)?'':' *')).join(', ')}});
+  $('byes').innerHTML=`<h2>Byes per team</h2><p class="sub">Only you see this, in edit mode. A bye is a Friday when a team has no game. <b>Can’t play</b> counts the byes where the team told the organizers it was unavailable. Dates with * are still to come.</p><div class="scroll"><table class="byt"><thead><tr><th>#</th><th>Team</th><th>Byes so far</th><th>Byes to come</th><th>Total byes</th><th>Can’t play</th><th>Bye dates</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr class="${String(r.i)===hl?' me':''}"><td>${r.i+1}</td><td><button class="lnk" data-tm="${r.i}">${lg(r.i)}<span>${esc(r.t)}</span></button></td><td>${r.done}</td><td>${r.left}</td><td><b>${r.n}</b></td><td>${r.cp||'–'}</td><td style="white-space:normal;font-size:13px;color:var(--mut)">${r.dates||'–'}</td></tr>`).join('')+'</tbody></table></div>';
+}
 function draw(was){
   const hl=$('hl').value,E=isEdit(),T=table(st),nx=st.days.findIndex((d,i)=>!past(i));
   const idx=st.days.map((d,i)=>i);
@@ -813,7 +824,7 @@ function draw(was){
   $('nres').textContent=nres?String(nres):'';
   const un=st.games.map((g,gi)=>[g,gi]).filter(([g])=>g.d<0);
   $('uns').innerHTML=un.length?`<h2>Not yet scheduled (${un.length})</h2><p class="note">There aren't enough game slots left.${E?' Add a Friday or raise the number of games on a Friday and these will be placed automatically.':' The organizers will add dates for these games.'}</p><div class="day">${un.map(([g,gi])=>gameRow(g,gi,-1,hl,was)).join('')}</div>`:'';
-  standings(T);drawStrip();drawTeams(T);drawHeads(T);drawNext();drawTeam(T);drawPO(T);drawPay();moved=new Set();clSync();
+  standings(T);drawByes();drawStrip();drawTeams(T);drawHeads(T);drawNext();drawTeam(T);drawPO(T);drawPay();moved=new Set();clSync();
 }
 
 function snapshot(){hist.push(JSON.stringify(st));if(hist.length>30)hist.shift();$('undo').disabled=false}
