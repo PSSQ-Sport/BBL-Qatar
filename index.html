@@ -154,7 +154,7 @@ html{scroll-padding-top:60px}
 .rb.pc{background:light-dark(#e4f2e7,#16391f);color:light-dark(#0b5d2a,#cfe6d5);border-color:light-dark(#0b5d2a,#5f8f6c)}
 .tbd{margin:0;padding:10px 14px;color:var(--mut);font-style:italic}
 .rbtn{margin:6px 14px 8px}
-.mv{display:inline-flex;gap:3px;margin-right:4px;vertical-align:middle}.mv button{min-width:30px;min-height:30px;padding:0 6px;font-size:12px;line-height:1}.mv button:disabled{opacity:.35}.ng>.mv{grid-column:1/-1;justify-self:start;margin:0 0 2px}.ng .mv button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px}
+.mv{display:inline-flex;gap:3px;margin-right:4px;vertical-align:middle}.mv button{min-width:30px;min-height:30px;padding:0 6px;font-size:12px;line-height:1}.mv button:disabled{opacity:.35}.mv select{min-height:34px;border-radius:6px;border:1px solid var(--or);background:var(--orl);color:var(--ink);font:600 13px Inter,sans-serif;padding:0 6px}.ng .mv select{background:rgba(255,255,255,.92);color:#111;border-color:rgba(255,255,255,.45)}.ng>.mv{grid-column:1/-1;justify-self:start;margin:0 0 2px}.ng .mv button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px}
 .vnl{flex-basis:100%;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:3px;margin-top:6px;font-size:12px;font-weight:600}.vnl input{min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.2);font:inherit;font-weight:400;font-size:14px;color:#123;background:#fff;max-width:420px}
 .dh .vnl{color:inherit}
 .pubb{flex-basis:100%;margin-top:6px;min-height:36px;background:var(--or);border-color:var(--or);color:#fff;font-weight:600;font-size:13px;justify-self:start;width:max-content}
@@ -692,6 +692,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-mv]'
   const gi=+b.dataset.mv,g=st.games[gi],dir=+b.dataset.dir,L=dayGames(st,g.d),k=L.indexOf(g),o=L[k+dir];if(!o)return;
   snapshot();const oi=st.games.indexOf(o);st.games[gi]=o;st.games[oi]=g;L.forEach(x=>x.pin=true);
   changed(`${st.teams[g.a]} vs ${st.teams[g.b]} is now the ${ord[k+dir]} game on ${fmt(st.days[g.d].date)}. This Friday's matchups are now fixed.`)},true);
+document.addEventListener('change',e=>{const x=e.target.closest('select[data-mvs]');if(!x||prop)return;
+  const gi=+x.dataset.mvs,g=st.games[gi],L=dayGames(st,g.d),k=L.indexOf(g),j=+x.value;if(k<0||j===k||j<0||j>=L.length)return;
+  snapshot();const P=L.map(o=>st.games.indexOf(o)),N=L.filter(o=>o!==g);N.splice(j,0,g);P.forEach((p,i)=>st.games[p]=N[i]);L.forEach(o=>o.pin=true);
+  changed(`${st.teams[g.a]} vs ${st.teams[g.b]} is now the ${ord[j]||j+1} game on ${fmt(st.days[g.d].date)}. This Friday's matchups are now fixed.`)});
 document.addEventListener('change',e=>{const x=e.target.closest('input[data-vn]');if(!x||prop)return;const d=st.days[+x.dataset.vn],v=x.value.trim();if((d.venue||'')===v)return;
   snapshot();if(v&&v!==st.venue)d.venue=v;else delete d.venue;changed(`Venue for ${fmt(d.date)}: ${vn(+x.dataset.vn)||'not set'}.`)});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-pub]');if(!b||prop)return;const d=st.days[+b.dataset.pub];snapshot();d.pub=!d.pub;if(!d.pub)delete d.pub;changed(d.pub?`Matchups for ${fmt(d.date)} are now shown to fans.`:`Matchups for ${fmt(d.date)} are hidden from fans again.`)});
@@ -764,7 +768,7 @@ function pogRow(g,gi,E){if(!scored(g))return'';
   if(!E||gi<0)return AW_.map(([f,l])=>awLine(g,f,l)).join('');
   const names=[...new Set([g.a,g.b].flatMap(t=>R_(t).players.map(p=>bareN(p.n))))];
   return `<datalist id="pgl${gi}">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+AW_.map(([f,l])=>`<div class="pog ed2"><label for="${f}${gi}">${l}</label><input id="${f}${gi}" list="pgl${gi}" data-pf="${gi}:${f}" maxlength="60" autocomplete="off" placeholder="Player name" value="${esc(g[f]||'')}"><input aria-label="${l} stats" data-pf="${gi}:${f}T" maxlength="80" autocomplete="off" placeholder="Stats, e.g. #5 · 15 PTS, 3 AST, 3 REB" value="${esc(g[f+'T']||'')}"></div>`).join('')}
-const mvB=(g,gi,k)=>{if(k<0||g.d<0||past(g.d)||scored(g))return'';const n=dayGames(st,g.d).length;return n<2?'':`<span class="mv"><button data-mv="${gi}" data-dir="-1" aria-label="Move earlier" title="Move earlier"${k===0?' disabled':''}>▲</button><button data-mv="${gi}" data-dir="1" aria-label="Move later" title="Move later"${k===n-1?' disabled':''}>▼</button></span>`};
+const mvB=(g,gi,k)=>{if(k<0||g.d<0||past(g.d)||scored(g))return'';const n=dayGames(st,g.d).length;return n<2?'':`<span class="mv"><select data-mvs="${gi}" aria-label="Game order: ${esc(st.teams[g.a])} vs ${esc(st.teams[g.b])}" title="Choose which game this is">${Array.from({length:n},(_,j)=>`<option value="${j}"${j===k?' selected':''}>${ord[j]||j+1}</option>`).join('')}</select></span>`};
 function gameRow(g,gi,k,hl,was){
   const E=isEdit();
   const wk=key(g.a,g.b),wd=was&&wk in was?was[wk]:undefined;
